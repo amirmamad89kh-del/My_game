@@ -47,6 +47,17 @@ button:active{filter:brightness(1.35)}
 </div>
 <div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE</span></h1><p>پیش‌نمایش سه‌بعدی رانندگی<br>گوشی را افقی نگه دار؛ فرمان سمت چپ و گاز و ترمز سمت راست هستند.</p><button id="start">شروع رانندگی</button></div></div>
 <div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
+<script>
+window.__amirStartRequested=false;
+document.addEventListener('click',function(e){
+  if(e.target && (e.target.id==='start' || e.target.closest?.('#start'))){
+    e.preventDefault();
+    window.__amirStartRequested=true;
+    document.body.classList.add('force-landscape');
+    if(typeof window.__amirActivateGame==='function') window.__amirActivateGame();
+  }
+},true);
+</script>
 <script type="module">
 let THREE;
 try {
@@ -98,12 +109,16 @@ const traffic=[];for(let i=0;i<7;i++){let g=new THREE.Group();cube(g,1.8,.65,3.7
 camera.position.set(0,5.6,10.5);camera.lookAt(0,1,-7);
 let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,clock=new THREE.Clock();
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
-document.querySelector('#start').onclick=async()=>{
+window.__amirActivateGame=()=>{
+  if(started)return;
+  started=true;
   document.body.classList.add('force-landscape');
-  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){}
-  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}
-  started=true;startScreen.style.display='none';resizeGame();
+  startScreen.style.display='none';
+  resizeGame();
+  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 };
+if(window.__amirStartRequested) window.__amirActivateGame();
 function hold(el,down,up){
   let active=false;
   const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};
