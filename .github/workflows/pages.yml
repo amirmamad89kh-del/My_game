@@ -1,4 +1,4 @@
-name: Deploy family archive to GitHub Pages
+name: Deploy Amir Drive web test
 
 on:
   push:
