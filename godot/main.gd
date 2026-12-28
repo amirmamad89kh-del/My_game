@@ -46,10 +46,10 @@ func _physics_process(delta: float) -> void:
     if not is_instance_valid(car):
         return
 
-    var gas_input := Input.get_action_strength("accelerate")
-    var brake_input := Input.get_action_strength("brake")
-    var left_input := Input.get_action_strength("steer_left")
-    var right_input := Input.get_action_strength("steer_right")
+    var gas_input := 1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0
+    var brake_input := 1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0
+    var left_input := 1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0
+    var right_input := 1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0
     if touch_gas:
         gas_input = 1.0
     if touch_brake:
@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
         right_input = 1.0
 
     var steer_input := right_input - left_input
-    var handbrake_now := Input.is_action_pressed("handbrake") or touch_handbrake
+    var handbrake_now := Input.is_key_pressed(KEY_SPACE) or touch_handbrake
 
     if gas_input > 0.0:
         speed = move_toward(speed, MAX_SPEED, ACCEL * gas_input * delta)
