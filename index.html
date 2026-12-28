@@ -64,9 +64,9 @@ const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,115,520);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
-const sun=new THREE.DirectionalLight(0xffe1b4,2.25);sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-.0002;sun.shadow.radius=4;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe1b4,2.25);sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-.0002;sun.shadow.radius=4;scene.add(sun);
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function noiseTexture(size=256,rough=false){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=rough?'#b8b8b8':'#555';x.fillRect(0,0,size,size);for(let octave=0;octave<4;octave++){const step=[32,12,4,1][octave],alpha=[.22,.16,.12,.08][octave];for(let y=0;y<size;y+=step)for(let z=0;z<size;z+=step){const n=Math.floor(90+Math.random()*165);x.globalAlpha=alpha;x.fillStyle='rgb('+n+','+n+','+n+')';x.fillRect(z,y,step,step)}}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=4;t.colorSpace=rough?THREE.NoColorSpace:THREE.SRGBColorSpace;return t}
 const asphalt=new THREE.MeshStandardMaterial({color:0x62676b,map:noiseTexture(256),roughness:.97,roughnessMap:noiseTexture(256,true)});
@@ -76,7 +76,7 @@ const city=new THREE.Group();scene.add(city);
 const ROAD=15,STEP=54,HALF=7;
 function roadPlane(w,d,x,z,material=asphalt,y=-.075){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;city.add(m);return m}
 // A real connected street grid: north-south roads, east-west roads and open junctions.
-for(let k=-10;k<=10;k++){const p=k*STEP;roadPlane(ROAD,1180,p,0);roadPlane(1180,ROAD,0,p)}
+for(let k=-10;k<=10;k++){const p=k*STEP;roadPlane(ROAD,1180,p,0,asphalt,-.075);roadPlane(1180,ROAD,0,p,asphalt,-.071)}
 // Dashed lane markings along every street.
 for(let k=-10;k<=10;k++){const p=k*STEP;for(let q=-10;q<10;q++){const z=q*STEP+STEP/2,x=q*STEP+STEP/2;for(const side of [-1,1]){const v=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,5.5),lineMat);v.position.set(p,.012,z);city.add(v);const h=new THREE.Mesh(new THREE.BoxGeometry(5.5,.035,.16),lineMat);h.position.set(x,.012,p);city.add(h)}}}
 // Sidewalk strips along both sides of each road.
@@ -99,8 +99,7 @@ for(let ix=-9;ix<=9;ix++)for(let iz=-9;iz<=9;iz++){
  // Tree-lined sidewalks in a regular but varied pattern.
  for(const side of [-1,1]){const tx=cx+side*(HALF+4.4),tz=cz+((ix+iz)%2)*7;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,2.4,10),mat(0x60452f));trunk.position.set(tx,1.2,tz);trunk.castShadow=true;city.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),mat(0x315e3d));crown.position.set(tx,3,tz);crown.castShadow=true;city.add(crown)}
 }
-// Procedural road puddles for a restrained planar-reflection effect.
-try{const {Reflector}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js');for(const [x,z] of [[-2,-20],[23,28],[-29,82]]){const puddle=new Reflector(new THREE.PlaneGeometry(2.8,5.5),{clipBias:.003,textureWidth:256,textureHeight:256,color:0x788b96});puddle.rotation.x=-Math.PI/2;puddle.position.set(x,.018,z);scene.add(puddle)}}catch(e){console.info('Planar reflection fallback',e)}
+// Planar reflections removed on mobile to prevent road shimmer and reduce GPU load.
 // Detailed fictional burgundy compact hatchback with black hood.
 const car=new THREE.Group();scene.add(car);
 function box(parent,w,h,d,color,x,y,z,rough=.52,metal=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,rough,metal));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -138,13 +137,13 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   const steerInput=steer||(left?-1:right?1:0);
   if(speed>1)heading+=steerInput*(drifting?1.55:1.05)*dt*(.35+speed/70);
   const distance=speed/3.6*dt*2.15;
-  car.position.x+=Math.sin(heading)*distance;car.position.z-=Math.cos(heading)*distance;
-  car.rotation.y=Math.PI-heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
+  car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
+  car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
   // Keep the shadow camera centered on the moving car.
   sun.position.set(car.position.x-45,85,car.position.z+35);sun.target.position.set(car.position.x,0,car.position.z);sun.target.updateMatrixWorld();sun.shadow.camera.updateProjectionMatrix();
   score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');
  }
- desiredCam.set(car.position.x-Math.sin(heading)*10,5.4,car.position.z+Math.cos(heading)*10);
+ desiredCam.set(car.position.x-Math.sin(heading)*10,5.4,car.position.z-Math.cos(heading)*10);
  camera.position.lerp(desiredCam,.09);lookTarget.set(car.position.x,1.05,car.position.z);camera.lookAt(lookTarget);
  renderer.render(scene,camera)
 }
