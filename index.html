@@ -1,80 +1,46 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>آرشیو تاریخی خاندان خدری</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amir Drive | بازی رانندگی</title>
 <style>
-:root{--ink:#30251d;--muted:#75675b;--paper:#f7f1e6;--line:#d8c8ad;--accent:#765334}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:2}
-header{padding:52px 20px;text-align:center;background:#e9ddc9;border-bottom:1px solid var(--line)}
-header h1{font-size:clamp(27px,5vw,42px);margin:0 0 8px}header p{margin:0;color:var(--muted)}
-main{max-width:900px;margin:28px auto;padding:0 18px}
-section{background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:22px;margin:18px 0;box-shadow:0 4px 18px #3b2b170d}
-h2{font-size:21px;color:var(--accent);margin:0 0 12px}
-.tree{max-width:440px;margin:10px auto;text-align:center;font-weight:bold}
-.person{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fbf6ed}
-.down{color:var(--accent);line-height:1.5}
-.note{color:var(--muted);font-size:14px}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:2px 12px;font-size:13px;color:var(--muted)}
-button{background:var(--accent);color:white;border:0;border-radius:8px;padding:11px 18px;font:inherit;cursor:pointer}
-footer{text-align:center;color:var(--muted);padding:30px 15px;font-size:13px}
-@media print{body{background:white}header{background:white}section{break-inside:avoid;box-shadow:none}button{display:none}main{max-width:none} }
-</style>
-</head>
+:root{color-scheme:dark;--bg:#090d13;--panel:#141d29;--accent:#d22b4b;--muted:#a9b5c5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#26364a,#090d13 65%);color:#f4f6fa;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
+header{padding:42px 18px 26px;text-align:center}h1{font-size:clamp(30px,7vw,58px);margin:0;letter-spacing:1px}h1 span{color:#ff4565}header p{color:var(--muted);margin:5px auto;max-width:680px}
+main{width:min(980px,94%);margin:0 auto 50px}.hero{background:linear-gradient(130deg,#1a2635,#101721);border:1px solid #334255;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0007}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#9bb2c2;border-radius:13px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+button{border:0;border-radius:12px;padding:12px 20px;background:var(--accent);color:white;font-weight:bold;font-size:15px}
+button.secondary{background:#29384b;border:1px solid #42536a}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}
+.card{background:var(--panel);border:1px solid #2a394b;border-radius:14px;padding:14px}.card b{display:block;color:#ff6b83}
+small,.muted{color:var(--muted)}footer{text-align:center;color:#8794a5;padding:20px}
+</style></head>
 <body>
-<header>
-<h1>آرشیو تاریخی خاندان خدری</h1>
-<p>شجره‌نامه خانوادگی، روایت‌های تاریخی و مسیرهای نیازمند پژوهش</p>
-<p><span class="tag">نسخه آغازین ـ اطلاعات مستند از اطلاعات تأییدنشده جدا شده‌اند</span></p>
-</header>
-<main>
-<section>
-<h2>درباره این آرشیو</h2>
-<p>این صفحه برای گردآوری و نگهداری تاریخ خانوادگی خدری تهیه شده است. اصل کار این آرشیو پرهیز از حدس‌زدن و داستان‌سازی است. هر مطلب باید همراه با منبع یا توضیح روشن درباره منشأ آن منتشر شود.</p>
-<p class="note">این نسخه آغازین است؛ مطالب تاریخی درباره ریشه ایلی و مهاجرت تا زمان یافتن اسناد معتبر، قطعی تلقی نمی‌شوند.</p>
-</section>
-<section>
-<h2>شجره خانوادگی ارائه‌شده از سوی خانواده</h2>
-<div class="tree">
-<div class="person">رمزون خدری</div><div class="down">│</div>
-<div class="person">طالب (ابوطالب) خدری</div><div class="down">│</div>
-<div class="person">تیمور خدری</div><div class="down">│</div>
-<div class="person">محمدرضا خدری</div><div class="down">│</div>
-<div class="person">امیر خدری</div>
-</div>
-<p class="note">این زنجیره بر اساس اطلاعاتی است که یکی از اعضای خانواده ارائه کرده است؛ برای انتشار به‌عنوان شجره مستند، بهتر است با مدارک خانوادگی یا تأیید بزرگ‌ترهای خانواده تطبیق داده شود.</p>
-</section>
-<section>
-<h2>روایت ریشه و مهاجرت</h2>
-<p>در خانواده نقل شده است که ریشه این شاخه از خدری‌ها به لرهای بختیاری می‌رسد و خانواده چند دهه پیش به محدوده جاده چالوس و تکیه سپهسالار کوچ کرده‌اند.</p>
-<p><strong>وضعیت پژوهش:</strong> این مطلب فعلاً روایت خانوادگی است. تاریخ دقیق کوچ، مبدأ دقیق، مسیر حرکت و نام نسل مهاجر هنوز با سند مستقل تأیید نشده است.</p>
-</section>
-<section>
-<h2>جایگاه نام خدری در منابع</h2>
-<p>در برخی فهرست‌ها و نوشته‌های محلی درباره طوایف بختیاری، نام خدری در کنار نام زراسوند و شاخه‌های وابسته مطرح شده است. تا زمانی که نسخه قابل بررسی کتاب، شماره صفحه و متن دقیق منبع ارائه نشود، این نسبت در این آرشیو «نیازمند راستی‌آزمایی» محسوب می‌شود.</p>
-</section>
-<section>
-<h2>اسناد و تصاویر</h2>
-<p>در این نسخه هیچ عکس خانوادگی درج نشده است. به درخواست خانواده، تصویر طالب (ابوطالب) منتشر نمی‌شود.</p>
-<p class="note">برای افزودن سند، باید تصویر یا مشخصات دقیق آن، نام پدیدآورنده یا محل نگهداری و در صورت امکان تاریخ ثبت شود. اطلاعات خصوصی افراد زنده بدون اجازه منتشر نمی‌شود.</p>
-</section>
-<section>
-<h2>موضوعات باز برای تحقیق</h2>
-<ul>
-<li>یافتن نام خدری در کتاب‌های چاپی تاریخ بختیاری، همراه با شماره صفحه.</li>
-<li>بررسی شاخه ایلی و نسبت احتمالی با زراسوند از روی منابع اولیه.</li>
-<li>یافتن سند یا روایت مستقل درباره مهاجرت به تکیه سپهسالار.</li>
-<li>تعیین نسل و تاریخ تقریبی زندگی رمزون و طالب با کمک اسناد خانوادگی.</li>
-<li>ثبت نام کتاب، نویسنده، ناشر، سال چاپ و صفحه برای هر ادعای تاریخی.</li>
-</ul>
-</section>
-<section>
-<h2>روش ثبت مطالب</h2>
-<p>هر مطلب در یکی از این سه گروه قرار می‌گیرد:</p>
-<ul><li><strong>مستند:</strong> دارای منبع قابل بررسی و مشخصات دقیق.</li><li><strong>روایت خانوادگی:</strong> نقل‌شده از اعضای خانواده و هنوز مستقل تأیید نشده.</li><li><strong>نیازمند بررسی:</strong> ادعایی که منبع یا جزئیات کافی ندارد.</li></ul>
-<button onclick="window.print()">چاپ / ذخیره به‌صورت PDF</button>
-</section>
-</main>
-<footer>آرشیو تاریخی خاندان خدری ـ نسخه آغازین · بدون انتشار تصویر طالب</footer>
-</body></html>
+<header><h1>AMIR <span>DRIVE</span></h1><p>نمونه اولیه بازی رانندگی سه‌بعدی — پروژه در حال توسعه برای اندروید</p></header>
+<main><section class="hero">
+<canvas id="game" width="960" height="540" aria-label="پیش‌نمایش رانندگی"></canvas>
+<div class="row"><button id="start">شروع رانندگی</button><button class="secondary" id="reset">شروع مجدد</button></div>
+<p class="muted" style="text-align:center">کنترل: کلیدهای جهت‌نما یا WASD — روی موبایل دکمه‌های پایین صفحه را نگه دار.</p>
+<div class="row"><button class="secondary" id="left">◀ چپ</button><button class="secondary" id="gas">گاز ▲</button><button class="secondary" id="brake">ترمز ▼</button><button class="secondary" id="right">راست ▶</button></div>
+<div class="info"><div class="card"><b>خودروی ویژه</b>هاچ‌بک آلبالویی با کاپوت مشکی</div><div class="card"><b>حالت فعلی</b>رانندگی آزاد آزمایشی</div><div class="card"><b>مقصد فنی</b>Godot 4 / Android</div></div>
+</section></main><footer>Amir Drive · نسخه آزمایشی — دارایی‌ها و کدها اختصاصی این پروژه‌اند.</footer>
+<script>
+(()=>{const c=document.getElementById('game'),x=c.getContext('2d');let pos=0,speed=0,steer=0,started=false,day=0;
+const held={};function bind(id,key){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();held[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held[key]=false))}
+bind('left','left');bind('right','right');bind('gas','gas');bind('brake','brake');
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','w'].includes(k))held.gas=true;if(['arrowdown','s'].includes(k))held.brake=true;if(['arrowleft','a'].includes(k))held.left=true;if(['arrowright','d'].includes(k))held.right=true});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(['arrowup','w'].includes(k))held.gas=false;if(['arrowdown','s'].includes(k))held.brake=false;if(['arrowleft','a'].includes(k))held.left=false;if(['arrowright','d'].includes(k))held.right=false});
+document.getElementById('start').onclick=()=>started=true;document.getElementById('reset').onclick=()=>{pos=0;speed=0;steer=0;started=true};
+function draw(){const w=c.width,h=c.height;day+=.002;const sky=x.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83b6d2');sky.addColorStop(.62,'#d7c6a5');sky.addColorStop(1,'#66765b');x.fillStyle=sky;x.fillRect(0,0,w,h);
+x.fillStyle='#526b63';for(let i=0;i<8;i++){let xx=i*150-((pos*.15)%150);x.beginPath();x.moveTo(xx,300);x.lineTo(xx+65,190+(i%3)*20);x.lineTo(xx+140,300);x.fill()}
+x.fillStyle='#59616b';x.fillRect(0,300,w,240);x.fillStyle='#303943';x.beginPath();x.moveTo(300,300);x.lineTo(660,300);x.lineTo(960,540);x.lineTo(0,540);x.fill();
+x.strokeStyle='#f0d889';x.lineWidth=7;x.setLineDash([35,28]);x.lineDashOffset=-pos*.7;x.beginPath();x.moveTo(480,300);x.lineTo(480,540);x.stroke();x.setLineDash([]);
+for(let i=0;i<7;i++){let yy=315+i*40-((pos*.9)%40);let scale=(yy-300)/240;x.fillStyle='#d5d8d8';x.fillRect(480-4*scale,yy,8*scale,3*scale)}
+// car body
+x.save();x.translate(480+steer*95,420);x.rotate(steer*.08);x.fillStyle='#17191d';x.fillRect(-75,20,150,18);x.fillStyle='#861c37';x.beginPath();x.moveTo(-72,8);x.lineTo(-60,-55);x.quadraticCurveTo(-45,-76,0,-76);x.quadraticCurveTo(45,-76,60,-55);x.lineTo(72,8);x.closePath();x.fill();x.fillStyle='#11151b';x.beginPath();x.moveTo(-47,-53);x.lineTo(-30,-72);x.lineTo(30,-72);x.lineTo(47,-53);x.fill();x.fillStyle='#111';x.fillRect(-53,-8,106,20);x.fillStyle='#e8d8a4';x.fillRect(-59,-2,16,7);x.fillRect(43,-2,16,7);x.restore();
+x.fillStyle='#101722cc';x.fillRect(20,20,190,52);x.fillStyle='white';x.font='bold 24px Tahoma';x.fillText('AMIR DRIVE',38,53);x.font='20px Tahoma';x.fillText(Math.round(speed*4)+' km/h',w-165,53);
+if(!started){x.fillStyle='#07101bcc';x.fillRect(0,0,w,h);x.fillStyle='white';x.textAlign='center';x.font='bold 34px Tahoma';x.fillText('برای شروع رانندگی بزن',w/2,h/2);x.textAlign='start'}
+}
+let last=0;function loop(t){let dt=Math.min((t-last)/1000,.04);last=t;if(started){if(held.gas)speed=Math.min(38,speed+22*dt);else speed=Math.max(0,speed-5*dt);if(held.brake)speed=Math.max(0,speed-34*dt);let target=(held.left?-1:0)+(held.right?1:0);steer+=(target-steer)*Math.min(1,dt*5);pos+=speed*dt*4}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop)})();
+</script></body></html>
