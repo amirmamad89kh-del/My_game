@@ -24,6 +24,7 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .startcard{max-width:440px;background:#111c2c;border:1px solid #ffffff30;border-radius:20px;padding:22px 26px;box-shadow:0 20px 70px #0009}
 .startcard h1{font-size:clamp(26px,5vw,44px);margin:0 0 8px}.startcard h1 span{color:#f04463}.startcard p{color:#b9c5d5;font-size:13px;line-height:1.9;margin:6px 0 16px}
 #start{background:#d72d50;border:0;border-radius:12px;padding:13px 28px;font-size:16px;font-weight:bold}
+#startscreen{z-index:20;pointer-events:auto}#start{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;cursor:pointer}body.force-landscape #rotate{display:none!important;pointer-events:none!important}
 #rotate{display:none;position:fixed;inset:0;z-index:9;background:#080e18;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;line-height:2}
 @media (orientation:portrait){#rotate{display:flex}}
 @media (orientation:landscape){#rotate{display:none}}
@@ -48,14 +49,19 @@ button:active{filter:brightness(1.35)}
 <div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
 <script>
 window.__amirStartRequested=false;
-document.addEventListener('click',function(e){
-  if(e.target && (e.target.id==='start' || e.target.closest?.('#start'))){
-    e.preventDefault();
-    window.__amirStartRequested=true;
-    document.body.classList.add('force-landscape');
-    if(typeof window.__amirActivateGame==='function') window.__amirActivateGame();
-  }
-},true);
+function __startAmirGame(e){
+  const button=e.target?.closest?.('#start');
+  if(!button)return;
+  e.preventDefault();
+  e.stopPropagation();
+  window.__amirStartRequested=true;
+  document.body.classList.add('force-landscape');
+  const activate=()=>{if(typeof window.__amirActivateGame==='function')window.__amirActivateGame();};
+  activate();
+  setTimeout(activate,100);
+}
+document.addEventListener('pointerdown',__startAmirGame,{capture:true,passive:false});
+document.addEventListener('click',__startAmirGame,true);
 </script>
 <script type="module">
 let THREE;
