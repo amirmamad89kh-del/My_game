@@ -1,46 +1,63 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Amir Drive | بازی رانندگی</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d15"><title>AMIR DRIVE | تست بازی</title>
 <style>
-:root{color-scheme:dark;--bg:#090d13;--panel:#141d29;--accent:#d22b4b;--muted:#a9b5c5}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#26364a,#090d13 65%);color:#f4f6fa;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
-header{padding:42px 18px 26px;text-align:center}h1{font-size:clamp(30px,7vw,58px);margin:0;letter-spacing:1px}h1 span{color:#ff4565}header p{color:var(--muted);margin:5px auto;max-width:680px}
-main{width:min(980px,94%);margin:0 auto 50px}.hero{background:linear-gradient(130deg,#1a2635,#101721);border:1px solid #334255;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0007}
-canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#9bb2c2;border-radius:13px}
-.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:16px 0}
-button{border:0;border-radius:12px;padding:12px 20px;background:var(--accent);color:white;font-weight:bold;font-size:15px}
-button.secondary{background:#29384b;border:1px solid #42536a}
-.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}
-.card{background:var(--panel);border:1px solid #2a394b;border-radius:14px;padding:14px}.card b{display:block;color:#ff6b83}
-small,.muted{color:var(--muted)}footer{text-align:center;color:#8794a5;padding:20px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#080d15;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif;touch-action:pan-y}
+body{background:radial-gradient(ellipse at 50% -10%,#29394c 0,#080d15 62%)}header{text-align:center;padding:20px 12px 12px}h1{font-size:clamp(28px,7vw,46px);margin:0;font-weight:900;letter-spacing:2px}h1 em{font-style:normal;color:#e73558}header p{margin:5px;color:#aab8ca;font-size:13px}
+main{width:min(980px,96%);margin:auto}.gamebox{border:1px solid #35465c;border-radius:20px;background:#111b28;padding:10px;box-shadow:0 20px 70px #0009}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:13px;background:#8ba9b5}
+.hud{display:flex;justify-content:space-between;gap:8px;padding:8px 4px;color:#dce5ef;font-size:13px}.pill{background:#202e40;border:1px solid #394d64;padding:6px 11px;border-radius:9px}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px 0}
+button{border:1px solid #485d76;border-radius:12px;padding:12px 18px;background:#26384d;color:white;font-size:14px;font-weight:bold;touch-action:none}
+button.primary{background:#d52b4e;border-color:#ef5470}button:active{filter:brightness(1.3);transform:scale(.97)}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:440px;margin:14px auto 4px}
+.controls button{min-height:60px;font-size:17px}.controls .steer{background:#1d2c3e}.controls .go{background:#254b43;border-color:#397968}.controls .brake{background:#4b2933;border-color:#78404e}
+.note{text-align:center;color:#98a9bc;font-size:12px;line-height:1.8;margin:12px 4px 4px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 30px}.feature{padding:12px;background:#121d2a;border:1px solid #26384b;border-radius:12px;text-align:center;font-size:12px;color:#aab8ca}.feature b{display:block;color:#ff6b85;font-size:13px;margin-bottom:3px}
+@media(max-width:520px){header{padding-top:14px}.gamebox{padding:7px}.controls{gap:6px}.controls button{padding:9px 5px;min-height:58px}.features{grid-template-columns:1fr 1fr}.hud{font-size:11px}}
 </style></head>
 <body>
-<header><h1>AMIR <span>DRIVE</span></h1><p>نمونه اولیه بازی رانندگی سه‌بعدی — پروژه در حال توسعه برای اندروید</p></header>
-<main><section class="hero">
-<canvas id="game" width="960" height="540" aria-label="پیش‌نمایش رانندگی"></canvas>
-<div class="row"><button id="start">شروع رانندگی</button><button class="secondary" id="reset">شروع مجدد</button></div>
-<p class="muted" style="text-align:center">کنترل: کلیدهای جهت‌نما یا WASD — روی موبایل دکمه‌های پایین صفحه را نگه دار.</p>
-<div class="row"><button class="secondary" id="left">◀ چپ</button><button class="secondary" id="gas">گاز ▲</button><button class="secondary" id="brake">ترمز ▼</button><button class="secondary" id="right">راست ▶</button></div>
-<div class="info"><div class="card"><b>خودروی ویژه</b>هاچ‌بک آلبالویی با کاپوت مشکی</div><div class="card"><b>حالت فعلی</b>رانندگی آزاد آزمایشی</div><div class="card"><b>مقصد فنی</b>Godot 4 / Android</div></div>
-</section></main><footer>Amir Drive · نسخه آزمایشی — دارایی‌ها و کدها اختصاصی این پروژه‌اند.</footer>
+<header><h1>AMIR <em>DRIVE</em></h1><p>نسخه آزمایشی تحت وب · مخصوص موبایل</p></header>
+<main><section class="gamebox">
+<canvas id="screen" width="960" height="540" aria-label="محیط آزمایشی رانندگی"></canvas>
+<div class="hud"><span class="pill" id="state">آماده شروع</span><span class="pill">سرعت: <b id="speed">۰</b> km/h</span><span class="pill">امتیاز: <b id="score">۰</b></span></div>
+<div class="actions"><button class="primary" id="start">شروع رانندگی</button><button id="restart">شروع دوباره</button><button id="drift">دریفت: خاموش</button></div>
+<div class="controls">
+<button class="steer" data-key="left">◀ چپ</button><button class="go" data-key="gas">گاز ▲</button><button class="steer" data-key="right">راست ▶</button>
+<span></span><button class="brake" data-key="brake">ترمز ▼</button><span></span>
+</div>
+<p class="note">برای حرکت، گاز را نگه دار و با چپ و راست مسیر را کنترل کن. از خودروهای دیگر دوری کن. این نسخه پیش‌نمایش دوبعدیِ حس رانندگی است؛ نسخه سه‌بعدی Godot جداگانه توسعه پیدا می‌کند.</p>
+</section>
+<div class="features"><div class="feature"><b>خودروی ویژه</b>هاچ‌بک آلبالویی با کاپوت مشکی</div><div class="feature"><b>حالت آزمایش</b>رانندگی آزاد و دریفت ساده</div><div class="feature"><b>مرحله بعد</b>نمونه سه‌بعدی اندروید</div></div>
+</main>
 <script>
-(()=>{const c=document.getElementById('game'),x=c.getContext('2d');let pos=0,speed=0,steer=0,started=false,day=0;
-const held={};function bind(id,key){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();held[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held[key]=false))}
-bind('left','left');bind('right','right');bind('gas','gas');bind('brake','brake');
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','w'].includes(k))held.gas=true;if(['arrowdown','s'].includes(k))held.brake=true;if(['arrowleft','a'].includes(k))held.left=true;if(['arrowright','d'].includes(k))held.right=true});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(['arrowup','w'].includes(k))held.gas=false;if(['arrowdown','s'].includes(k))held.brake=false;if(['arrowleft','a'].includes(k))held.left=false;if(['arrowright','d'].includes(k))held.right=false});
-document.getElementById('start').onclick=()=>started=true;document.getElementById('reset').onclick=()=>{pos=0;speed=0;steer=0;started=true};
-function draw(){const w=c.width,h=c.height;day+=.002;const sky=x.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83b6d2');sky.addColorStop(.62,'#d7c6a5');sky.addColorStop(1,'#66765b');x.fillStyle=sky;x.fillRect(0,0,w,h);
-x.fillStyle='#526b63';for(let i=0;i<8;i++){let xx=i*150-((pos*.15)%150);x.beginPath();x.moveTo(xx,300);x.lineTo(xx+65,190+(i%3)*20);x.lineTo(xx+140,300);x.fill()}
-x.fillStyle='#59616b';x.fillRect(0,300,w,240);x.fillStyle='#303943';x.beginPath();x.moveTo(300,300);x.lineTo(660,300);x.lineTo(960,540);x.lineTo(0,540);x.fill();
-x.strokeStyle='#f0d889';x.lineWidth=7;x.setLineDash([35,28]);x.lineDashOffset=-pos*.7;x.beginPath();x.moveTo(480,300);x.lineTo(480,540);x.stroke();x.setLineDash([]);
-for(let i=0;i<7;i++){let yy=315+i*40-((pos*.9)%40);let scale=(yy-300)/240;x.fillStyle='#d5d8d8';x.fillRect(480-4*scale,yy,8*scale,3*scale)}
-// car body
-x.save();x.translate(480+steer*95,420);x.rotate(steer*.08);x.fillStyle='#17191d';x.fillRect(-75,20,150,18);x.fillStyle='#861c37';x.beginPath();x.moveTo(-72,8);x.lineTo(-60,-55);x.quadraticCurveTo(-45,-76,0,-76);x.quadraticCurveTo(45,-76,60,-55);x.lineTo(72,8);x.closePath();x.fill();x.fillStyle='#11151b';x.beginPath();x.moveTo(-47,-53);x.lineTo(-30,-72);x.lineTo(30,-72);x.lineTo(47,-53);x.fill();x.fillStyle='#111';x.fillRect(-53,-8,106,20);x.fillStyle='#e8d8a4';x.fillRect(-59,-2,16,7);x.fillRect(43,-2,16,7);x.restore();
-x.fillStyle='#101722cc';x.fillRect(20,20,190,52);x.fillStyle='white';x.font='bold 24px Tahoma';x.fillText('AMIR DRIVE',38,53);x.font='20px Tahoma';x.fillText(Math.round(speed*4)+' km/h',w-165,53);
-if(!started){x.fillStyle='#07101bcc';x.fillRect(0,0,w,h);x.fillStyle='white';x.textAlign='center';x.font='bold 34px Tahoma';x.fillText('برای شروع رانندگی بزن',w/2,h/2);x.textAlign='start'}
+(()=>{const c=document.querySelector('#screen'),ctx=c.getContext('2d'),W=960,H=540,keys={};let running=false,speed=0,carX=0,road=0,score=0,drifting=false,traffic=[],last=0,crash=0;
+const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('fa-IR');
+function reset(){speed=0;carX=0;road=0;score=0;traffic=[];crash=0;running=true;$('#state').textContent='در حال رانندگی'}
+$('#start').onclick=()=>{if(!running)running=true;$('#state').textContent='در حال رانندگی'};
+$('#restart').onclick=reset;$('#drift').onclick=()=>{drifting=!drifting;$('#drift').textContent='دریفت: '+(drifting?'روشن':'خاموش')};
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true},off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))keys.gas=true;if(['arrowdown','s'].includes(k))keys.brake=true;if(['arrowleft','a'].includes(k))keys.left=true;if(['arrowright','d'].includes(k))keys.right=true});
+addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))keys.gas=false;if(['arrowdown','s'].includes(k))keys.brake=false;if(['arrowleft','a'].includes(k))keys.left=false;if(['arrowright','d'].includes(k))keys.right=false});
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill()}
+function car(x,y,s,color,hood=true){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#11151b';ctx.fillRect(-42,14,84,17);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-42,14);ctx.lineTo(-35,-28);ctx.quadraticCurveTo(-25,-48,0,-48);ctx.quadraticCurveTo(25,-48,35,-28);ctx.lineTo(42,14);ctx.closePath();ctx.fill();ctx.fillStyle='#17222c';ctx.beginPath();ctx.moveTo(-27,-28);ctx.lineTo(-18,-43);ctx.lineTo(18,-43);ctx.lineTo(27,-28);ctx.fill();if(hood){ctx.fillStyle='#101216';ctx.fillRect(-29,0,58,11)}ctx.fillStyle='#f6dca3';ctx.fillRect(-35,3,9,6);ctx.fillRect(26,3,9,6);ctx.restore()}
+function draw(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#83b6ce');g.addColorStop(.58,'#d7c6a5');g.addColorStop(.59,'#6d8267');g.addColorStop(1,'#34443e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+poly([[0,310],[130,190],[245,310]],'#637b78');poly([[170,310],[350,155],[530,310]],'#526b69');poly([[500,310],[700,185],[900,310]],'#647c75');
+ctx.fillStyle='#333b43';ctx.fillRect(0,305,W,235);poly([[300,305],[660,305],[960,540],[0,540]],'#303943');
+ctx.strokeStyle='#e7d59b';ctx.lineWidth=7;ctx.setLineDash([34,29]);ctx.lineDashOffset=-road;ctx.beginPath();ctx.moveTo(480,305);ctx.lineTo(480,540);ctx.stroke();ctx.setLineDash([]);
+for(let i=0;i<traffic.length;i++){let t=traffic[i],y=t.y;car(t.x,y,t.s,'#c7cbd0',false)}
+car(480+carX*130,430,1.35,'#941d3c',true);
+ctx.fillStyle='#101a27dd';ctx.fillRect(18,16,215,54);ctx.fillStyle='#fff';ctx.font='bold 25px Tahoma';ctx.fillText('AMIR DRIVE',34,51);
+if(!running){ctx.fillStyle='#07101bcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 36px Tahoma';ctx.fillText('برای شروع، دکمه را بزن',W/2,H/2);ctx.textAlign='right'}
+if(crash>0){ctx.fillStyle='#d72d4fcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 44px Tahoma';ctx.fillText('برخورد!',W/2,H/2);ctx.textAlign='right'}
 }
-let last=0;function loop(t){let dt=Math.min((t-last)/1000,.04);last=t;if(started){if(held.gas)speed=Math.min(38,speed+22*dt);else speed=Math.max(0,speed-5*dt);if(held.brake)speed=Math.max(0,speed-34*dt);let target=(held.left?-1:0)+(held.right?1:0);steer+=(target-steer)*Math.min(1,dt*5);pos+=speed*dt*4}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop)})();
+function loop(t){let dt=Math.min((t-last)/1000,.04);last=t;if(running&&crash<=0){if(keys.gas)speed=Math.min(180,speed+70*dt);else speed=Math.max(0,speed-13*dt);if(keys.brake)speed=Math.max(0,speed-115*dt);let turn=(keys.left?-1:0)+(keys.right?1:0);carX=Math.max(-2.2,Math.min(2.2,carX+turn*dt*(1.4+speed/65)));if(drifting&&turn)speed=Math.max(0,speed-9*dt);road+=speed*dt*1.6;score+=speed*dt*.22;
+if(Math.random()<dt*(.25+speed/100)){let lane=[-1.2,0,1.2][Math.floor(Math.random()*3)];traffic.push({x:480+lane*115,y:300,s:0.45})}
+traffic.forEach(v=>{v.y+=dt*(90+speed*1.5);v.s=.45+(v.y-300)/420;v.x+=(480+Math.sin((v.y+road)*.006)*18-v.x)*dt*.12});
+traffic=traffic.filter(v=>v.y<590);for(const v of traffic){if(v.y>390&&v.y<470&&Math.abs(v.x-(480+carX*130))<65){crash=1;running=false;$('#state').textContent='تصادف — دوباره شروع کن';break}}
+$('#speed').textContent=fmt(speed);$('#score').textContent=fmt(score)}
+draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
 </script></body></html>
