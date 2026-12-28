@@ -1,63 +1,100 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#080d15"><title>AMIR DRIVE | تست بازی</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070b11"><title>AMIR DRIVE 3D</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#080d15;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif;touch-action:pan-y}
-body{background:radial-gradient(ellipse at 50% -10%,#29394c 0,#080d15 62%)}header{text-align:center;padding:20px 12px 12px}h1{font-size:clamp(28px,7vw,46px);margin:0;font-weight:900;letter-spacing:2px}h1 em{font-style:normal;color:#e73558}header p{margin:5px;color:#aab8ca;font-size:13px}
-main{width:min(980px,96%);margin:auto}.gamebox{border:1px solid #35465c;border-radius:20px;background:#111b28;padding:10px;box-shadow:0 20px 70px #0009}
-canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:13px;background:#8ba9b5}
-.hud{display:flex;justify-content:space-between;gap:8px;padding:8px 4px;color:#dce5ef;font-size:13px}.pill{background:#202e40;border:1px solid #394d64;padding:6px 11px;border-radius:9px}
-.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px 0}
-button{border:1px solid #485d76;border-radius:12px;padding:12px 18px;background:#26384d;color:white;font-size:14px;font-weight:bold;touch-action:none}
-button.primary{background:#d52b4e;border-color:#ef5470}button:active{filter:brightness(1.3);transform:scale(.97)}
-.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:440px;margin:14px auto 4px}
-.controls button{min-height:60px;font-size:17px}.controls .steer{background:#1d2c3e}.controls .go{background:#254b43;border-color:#397968}.controls .brake{background:#4b2933;border-color:#78404e}
-.note{text-align:center;color:#98a9bc;font-size:12px;line-height:1.8;margin:12px 4px 4px}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 30px}.feature{padding:12px;background:#121d2a;border:1px solid #26384b;border-radius:12px;text-align:center;font-size:12px;color:#aab8ca}.feature b{display:block;color:#ff6b85;font-size:13px;margin-bottom:3px}
-@media(max-width:520px){header{padding-top:14px}.gamebox{padding:7px}.controls{gap:6px}.controls button{padding:9px 5px;min-height:58px}.features{grid-template-columns:1fr 1fr}.hud{font-size:11px}}
-</style></head>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b11;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;background:#111}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;direction:rtl}
+.logo{font-size:clamp(16px,2.4vw,25px);font-weight:900;letter-spacing:1px;text-shadow:0 2px 8px #000}.logo span{color:#f04463}
+.panel{background:#07101dbb;border:1px solid #ffffff35;border-radius:12px;padding:8px 13px;font-size:clamp(11px,1.7vw,15px);backdrop-filter:blur(8px)}
+#speed{font-size:clamp(20px,4vw,34px);font-weight:900;color:#fff}
+.controls{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 clamp(16px,4vw,55px);direction:ltr}
+button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filter:blur(8px);touch-action:none;user-select:none;-webkit-user-select:none;display:grid;place-items:center}
+#steer{width:clamp(82px,15vh,130px);height:clamp(82px,15vh,130px);border-radius:50%;border:5px solid #dce5efaa;box-shadow:inset 0 0 0 5px #18283a;position:relative}
+#steer svg{width:78%;height:78%}
+.pedals{display:flex;align-items:flex-end;gap:12px}
+.pedal{width:clamp(62px,11vh,96px);height:clamp(76px,13vh,112px);border-radius:18px;gap:3px;font-size:12px;font-weight:bold}
+.pedal svg{width:42%;height:42%}
+#gas{background:#176d52c9;border-color:#76d6b3aa}#brake{background:#9e243ac9;border-color:#ff8b9aaa}
+#drift{position:absolute;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);left:50%;transform:translateX(-50%);width:clamp(54px,9vh,76px);height:clamp(54px,9vh,76px);border-radius:50%;font-size:11px;background:#9b6a1fc9}
+#startscreen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#050a12b8;backdrop-filter:blur(5px);text-align:center;padding:20px}
+.startcard{max-width:440px;background:#111c2c;border:1px solid #ffffff30;border-radius:20px;padding:22px 26px;box-shadow:0 20px 70px #0009}
+.startcard h1{font-size:clamp(26px,5vw,44px);margin:0 0 8px}.startcard h1 span{color:#f04463}.startcard p{color:#b9c5d5;font-size:13px;line-height:1.9;margin:6px 0 16px}
+#start{background:#d72d50;border:0;border-radius:12px;padding:13px 28px;font-size:16px;font-weight:bold}
+#rotate{display:none;position:fixed;inset:0;z-index:9;background:#080e18;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;line-height:2}
+@media (orientation:portrait){#rotate{display:flex}}
+@media (orientation:landscape){#rotate{display:none}}
+button:active{filter:brightness(1.35)}
+</style>
+</head>
 <body>
-<header><h1>AMIR <em>DRIVE</em></h1><p>نسخه آزمایشی تحت وب · مخصوص موبایل</p></header>
-<main><section class="gamebox">
-<canvas id="screen" width="960" height="540" aria-label="محیط آزمایشی رانندگی"></canvas>
-<div class="hud"><span class="pill" id="state">آماده شروع</span><span class="pill">سرعت: <b id="speed">۰</b> km/h</span><span class="pill">امتیاز: <b id="score">۰</b></span></div>
-<div class="actions"><button class="primary" id="start">شروع رانندگی</button><button id="restart">شروع دوباره</button><button id="drift">دریفت: خاموش</button></div>
-<div class="controls">
-<button class="steer" data-key="left">◀ چپ</button><button class="go" data-key="gas">گاز ▲</button><button class="steer" data-key="right">راست ▶</button>
-<span></span><button class="brake" data-key="brake">ترمز ▼</button><span></span>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div class="logo">AMIR <span>DRIVE</span> <small style="font-size:10px;color:#c5d0df">3D TEST</small></div><div class="panel">سرعت<br><b id="speed">۰</b> <small>km/h</small></div><div class="panel">امتیاز <b id="score">۰</b></div></div>
+ <div class="controls">
+  <button id="steer" aria-label="فرمان"><svg viewBox="0 0 100 100" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="39"/><path d="M12 43h76M50 43v45M12 43l18 25M88 43L70 68"/></svg></button>
+  <div class="pedals">
+   <button class="pedal" id="brake" aria-label="ترمز"><svg viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8v39M17 33l15 15 15-15"/><path d="M12 56h40"/></svg><span>ترمز</span></button>
+   <button class="pedal" id="gas" aria-label="گاز"><svg viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 56V17M17 31l15-15 15 15"/><path d="M12 8h40"/></svg><span>گاز</span></button>
+  </div>
+ </div>
+ <button id="drift">دریفت</button>
 </div>
-<p class="note">برای حرکت، گاز را نگه دار و با چپ و راست مسیر را کنترل کن. از خودروهای دیگر دوری کن. این نسخه پیش‌نمایش دوبعدیِ حس رانندگی است؛ نسخه سه‌بعدی Godot جداگانه توسعه پیدا می‌کند.</p>
-</section>
-<div class="features"><div class="feature"><b>خودروی ویژه</b>هاچ‌بک آلبالویی با کاپوت مشکی</div><div class="feature"><b>حالت آزمایش</b>رانندگی آزاد و دریفت ساده</div><div class="feature"><b>مرحله بعد</b>نمونه سه‌بعدی اندروید</div></div>
-</main>
-<script>
-(()=>{const c=document.querySelector('#screen'),ctx=c.getContext('2d'),W=960,H=540,keys={};let running=false,speed=0,carX=0,road=0,score=0,drifting=false,traffic=[],last=0,crash=0;
-const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('fa-IR');
-function reset(){speed=0;carX=0;road=0;score=0;traffic=[];crash=0;running=true;$('#state').textContent='در حال رانندگی'}
-$('#start').onclick=()=>{if(!running)running=true;$('#state').textContent='در حال رانندگی'};
-$('#restart').onclick=reset;$('#drift').onclick=()=>{drifting=!drifting;$('#drift').textContent='دریفت: '+(drifting?'روشن':'خاموش')};
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true},off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
-addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))keys.gas=true;if(['arrowdown','s'].includes(k))keys.brake=true;if(['arrowleft','a'].includes(k))keys.left=true;if(['arrowright','d'].includes(k))keys.right=true});
-addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))keys.gas=false;if(['arrowdown','s'].includes(k))keys.brake=false;if(['arrowleft','a'].includes(k))keys.left=false;if(['arrowright','d'].includes(k))keys.right=false});
-function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill()}
-function car(x,y,s,color,hood=true){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#11151b';ctx.fillRect(-42,14,84,17);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-42,14);ctx.lineTo(-35,-28);ctx.quadraticCurveTo(-25,-48,0,-48);ctx.quadraticCurveTo(25,-48,35,-28);ctx.lineTo(42,14);ctx.closePath();ctx.fill();ctx.fillStyle='#17222c';ctx.beginPath();ctx.moveTo(-27,-28);ctx.lineTo(-18,-43);ctx.lineTo(18,-43);ctx.lineTo(27,-28);ctx.fill();if(hood){ctx.fillStyle='#101216';ctx.fillRect(-29,0,58,11)}ctx.fillStyle='#f6dca3';ctx.fillRect(-35,3,9,6);ctx.fillRect(26,3,9,6);ctx.restore()}
-function draw(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#83b6ce');g.addColorStop(.58,'#d7c6a5');g.addColorStop(.59,'#6d8267');g.addColorStop(1,'#34443e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-poly([[0,310],[130,190],[245,310]],'#637b78');poly([[170,310],[350,155],[530,310]],'#526b69');poly([[500,310],[700,185],[900,310]],'#647c75');
-ctx.fillStyle='#333b43';ctx.fillRect(0,305,W,235);poly([[300,305],[660,305],[960,540],[0,540]],'#303943');
-ctx.strokeStyle='#e7d59b';ctx.lineWidth=7;ctx.setLineDash([34,29]);ctx.lineDashOffset=-road;ctx.beginPath();ctx.moveTo(480,305);ctx.lineTo(480,540);ctx.stroke();ctx.setLineDash([]);
-for(let i=0;i<traffic.length;i++){let t=traffic[i],y=t.y;car(t.x,y,t.s,'#c7cbd0',false)}
-car(480+carX*130,430,1.35,'#941d3c',true);
-ctx.fillStyle='#101a27dd';ctx.fillRect(18,16,215,54);ctx.fillStyle='#fff';ctx.font='bold 25px Tahoma';ctx.fillText('AMIR DRIVE',34,51);
-if(!running){ctx.fillStyle='#07101bcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 36px Tahoma';ctx.fillText('برای شروع، دکمه را بزن',W/2,H/2);ctx.textAlign='right'}
-if(crash>0){ctx.fillStyle='#d72d4fcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 44px Tahoma';ctx.fillText('برخورد!',W/2,H/2);ctx.textAlign='right'}
+<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE</span></h1><p>پیش‌نمایش سه‌بعدی رانندگی<br>گوشی را افقی نگه دار؛ فرمان سمت چپ و گاز و ترمز سمت راست هستند.</p><button id="start">شروع رانندگی</button></div></div>
+<div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,65,260);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,2.1));
+const sun=new THREE.DirectionalLight(0xffe1b4,2.2);sun.position.set(-35,70,25);scene.add(sun);
+const mat=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x647b60));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const roadMat=mat(0x303943),lineMat=mat(0xe9dfbd),sideMat=mat(0x7d8a82);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(17,500),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-170);scene.add(road);
+for(let x of [-8.35,8.35]){let l=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,500),lineMat);l.position.set(x,.025,-170);scene.add(l)}
+for(let z=-410;z<80;z+=13){let l=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,6),lineMat);l.rotation.x=0;l.position.set(0,.03,z);scene.add(l)}
+// City blocks, sidewalks, street trees and distant hills
+for(let side of [-1,1])for(let i=0;i<38;i++){let z=10-i*11.5, x=side*(15+Math.random()*18),h=5+Math.random()*22,w=5+Math.random()*7,d=6+Math.random()*8;
+let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x9b9b91,0x777f88,0xb0a18d,0x596b79][i%4]));b.position.set(x,h/2,z);scene.add(b);
+let roof=new THREE.Mesh(new THREE.BoxGeometry(w*.75,.25,d*.75),mat(0x424b52));roof.position.set(x,h+.12,z);scene.add(roof);
+for(let k=0;k<2;k++){let tx=side*(10.5+Math.random()*3),tz=z-3-k*4;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2,6),mat(0x60452f));trunk.position.set(tx,1,tz);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,7,6),mat(0x315e3d));crown.position.set(tx,2.5,tz);scene.add(crown)}
 }
-function loop(t){let dt=Math.min((t-last)/1000,.04);last=t;if(running&&crash<=0){if(keys.gas)speed=Math.min(180,speed+70*dt);else speed=Math.max(0,speed-13*dt);if(keys.brake)speed=Math.max(0,speed-115*dt);let turn=(keys.left?-1:0)+(keys.right?1:0);carX=Math.max(-2.2,Math.min(2.2,carX+turn*dt*(1.4+speed/65)));if(drifting&&turn)speed=Math.max(0,speed-9*dt);road+=speed*dt*1.6;score+=speed*dt*.22;
-if(Math.random()<dt*(.25+speed/100)){let lane=[-1.2,0,1.2][Math.floor(Math.random()*3)];traffic.push({x:480+lane*115,y:300,s:0.45})}
-traffic.forEach(v=>{v.y+=dt*(90+speed*1.5);v.s=.45+(v.y-300)/420;v.x+=(480+Math.sin((v.y+road)*.006)*18-v.x)*dt*.12});
-traffic=traffic.filter(v=>v.y<590);for(const v of traffic){if(v.y>390&&v.y<470&&Math.abs(v.x-(480+carX*130))<65){crash=1;running=false;$('#state').textContent='تصادف — دوباره شروع کن';break}}
-$('#speed').textContent=fmt(speed);$('#score').textContent=fmt(score)}
-draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-})();
+for(let i=0;i<16;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(20+Math.random()*12,24+Math.random()*20,5),mat(0x718c89));m.position.set((i%2?1:-1)*(65+Math.random()*55),8,-90-i*24);scene.add(m)}
+// Car built from meshes: burgundy hatchback, black hood
+const car=new THREE.Group();scene.add(car);
+function cube(parent,w,h,d,color,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.55));m.position.set(x,y,z);parent.add(m);return m}
+cube(car,2.05,.62,4.15,0x941b3c,0,.78,0);
+cube(car,1.68,.78,2.05,0x182633,0,1.38,-.25);
+cube(car,1.94,.13,1.05,0x101216,0,1.11,1.38);
+cube(car,1.86,.12,.55,0x6d102a,0,.55,-1.9);
+for(let side of [-1,1])for(let z of [-1.35,1.35]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),mat(0x111318));wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.04,.47,z);car.add(wheel);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,12),mat(0x9ba4ad));hub.rotation.z=Math.PI/2;hub.position.set(side*1.04,.47,z);car.add(hub)}
+for(let side of [-1,1]){cube(car,.28,.18,.12,0xffe5a5,side*.77,.84,2.08);cube(car,.28,.18,.12,0xff293e,side*.77,.84,-2.08)}
+// traffic
+const traffic=[];for(let i=0;i<7;i++){let g=new THREE.Group();cube(g,1.8,.65,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);cube(g,1.45,.65,1.7,0x263542,0,1.25,-.2);g.position.set([-4.5,0,4.5][i%3],0,-35-i*42);scene.add(g);traffic.push(g)}
+camera.position.set(0,5.6,10.5);camera.lookAt(0,1,-7);
+let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,clock=new THREE.Clock();
+const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
+document.querySelector('#start').onclick=()=>{started=true;startScreen.style.display='none'};
+function hold(el,down,up){el.addEventListener('pointerdown',e=>{e.preventDefault();down();el.setPointerCapture?.(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();up()}))}
+hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
+hold(document.querySelector('#steer'),e=>{left=true;right=false;steer=-1},()=>{left=false;right=false;steer=0});
+document.querySelector('#steer').addEventListener('pointermove',e=>{if(e.buttons){let r=e.currentTarget.getBoundingClientRect();let v=(e.clientX-r.left)/r.width;steer=(v-.5)*2;left=steer<-.12;right=steer>.12}});
+document.querySelector('#drift').addEventListener('pointerdown',e=>{e.preventDefault();drifting=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>document.querySelector('#drift').addEventListener(ev,()=>drifting=false));
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true;if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1});
+addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0});
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+if(started){speed=gas?Math.min(150,speed+46*dt):Math.max(0,speed-9*dt);if(brake)speed=Math.max(0,speed-100*dt);
+car.position.x+=(steer* (drifting?8:4.2)*dt* (0.25+speed/90));car.position.x=THREE.MathUtils.clamp(car.position.x,-5.7,5.7);car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steer*(drifting?.18:.07),dt*5);
+traffic.forEach((v,i)=>{v.position.z+=dt*(speed*.25+8);if(v.position.z>12){v.position.z=-240-Math.random()*100;v.position.x=[-4.5,0,4.5][Math.floor(Math.random()*3)]} });
+score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR')}
+camera.position.x=THREE.MathUtils.lerp(camera.position.x,car.position.x*.5,dt*3);camera.lookAt(car.position.x*.25,1,-8);renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
 </script></body></html>
