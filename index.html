@@ -59,7 +59,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x647b60));grou
 const roadMat=mat(0x303943),lineMat=mat(0xe9dfbd),sideMat=mat(0x7d8a82);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(17,500),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-170);scene.add(road);
 for(let x of [-8.35,8.35]){let l=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,500),lineMat);l.position.set(x,.025,-170);scene.add(l)}
-for(let z=-410;z<80;z+=13){let l=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,6),lineMat);l.rotation.x=0;l.position.set(0,.03,z);scene.add(l)}
+const roadMarks=[];for(let z=-410;z<80;z+=13){let l=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,6),lineMat);l.rotation.x=0;l.position.set(0,.03,z);scene.add(l);roadMarks.push(l)}
 // City blocks, sidewalks, street trees and distant hills
 for(let side of [-1,1])for(let i=0;i<38;i++){let z=10-i*11.5, x=side*(15+Math.random()*18),h=5+Math.random()*22,w=5+Math.random()*7,d=6+Math.random()*8;
 let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x9b9b91,0x777f88,0xb0a18d,0x596b79][i%4]));b.position.set(x,h/2,z);scene.add(b);
@@ -92,7 +92,7 @@ addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.ke
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
 if(started){speed=gas?Math.min(150,speed+46*dt):Math.max(0,speed-9*dt);if(brake)speed=Math.max(0,speed-100*dt);
 car.position.x+=(steer* (drifting?8:4.2)*dt* (0.25+speed/90));car.position.x=THREE.MathUtils.clamp(car.position.x,-5.7,5.7);car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steer*(drifting?.18:.07),dt*5);
-traffic.forEach((v,i)=>{v.position.z+=dt*(speed*.25+8);if(v.position.z>12){v.position.z=-240-Math.random()*100;v.position.x=[-4.5,0,4.5][Math.floor(Math.random()*3)]} });
+const flow=dt*(speed*.32+10);roadMarks.forEach(m=>{m.position.z+=flow;if(m.position.z>18)m.position.z=-410});traffic.forEach((v,i)=>{v.position.z+=flow;if(v.position.z>12){v.position.z=-240-Math.random()*100;v.position.x=[-4.5,0,4.5][Math.floor(Math.random()*3)]} });
 score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR')}
 camera.position.x=THREE.MathUtils.lerp(camera.position.x,car.position.x*.5,dt*3);camera.lookAt(car.position.x*.25,1,-8);renderer.render(scene,camera)}
 animate();
