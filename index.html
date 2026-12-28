@@ -7,6 +7,7 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b11;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none}
 #game{position:fixed;inset:0;background:#111}canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;inset:0;pointer-events:none}
+#hud button{pointer-events:auto!important;touch-action:none;position:relative;z-index:2}
 .top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;direction:rtl}
 .logo{font-size:clamp(16px,2.4vw,25px);font-weight:900;letter-spacing:1px;text-shadow:0 2px 8px #000}.logo span{color:#f04463}
 .panel{background:#07101dbb;border:1px solid #ffffff35;border-radius:12px;padding:8px 13px;font-size:clamp(11px,1.7vw,15px);backdrop-filter:blur(8px)}
@@ -105,15 +106,20 @@ document.querySelector('#start').onclick=async()=>{
 };
 function hold(el,down,up){
   let active=false;
-  const press=e=>{e.preventDefault();if(active)return;active=true;down();try{el.setPointerCapture?.(e.pointerId)}catch(_){}};
-  const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up()};
-  el.addEventListener('pointerdown',press);
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release));
+  const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};
+  const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up(e)};
+  el.addEventListener('pointerdown',press,{passive:false});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release,{passive:false}));
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
-hold(document.querySelector('#steer'),e=>{left=true;right=false;steer=-1},()=>{left=false;right=false;steer=0});
-document.querySelector('#steer').addEventListener('pointermove',e=>{if(e.buttons){let r=e.currentTarget.getBoundingClientRect();let v=(e.clientX-r.left)/r.width;steer=(v-.5)*2;left=steer<-.12;right=steer>.12}});
+hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);
+hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
+let steeringPointer=null;
+const steeringWheel=document.querySelector('#steer');
+hold(steeringWheel,e=>{steeringPointer=e.pointerId;left=true;right=false;steer=-1},()=>{steeringPointer=null;left=false;right=false;steer=0});
+steeringWheel.addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId){let r=e.currentTarget.getBoundingClientRect();let v=(e.clientX-r.left)/r.width;steer=(v-.5)*2;left=steer<-.12;right=steer>.12}});
+addEventListener('blur',()=>{gas=false;brake=false;left=false;right=false;steeringPointer=null;steer=0;drifting=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gas=false;brake=false;left=false;right=false;steeringPointer=null;steer=0;drifting=false}});
 const driftButton=document.querySelector('#drift');
 driftButton.addEventListener('pointerdown',e=>{e.preventDefault();drifting=true;try{driftButton.setPointerCapture(e.pointerId)}catch(_){}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>driftButton.addEventListener(ev,()=>drifting=false));
