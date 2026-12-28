@@ -165,6 +165,18 @@ const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.62),new THREE.Mesh
 windshield.position.set(0,1.53,.70);windshield.rotation.x=-.42;car.add(windshield);
 const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.55),new THREE.MeshStandardMaterial({color:0x1b3544,roughness:.2,metalness:.18,side:THREE.DoubleSide}));
 rearGlass.position.set(0,1.48,-1.16);rearGlass.rotation.x=.58;car.add(rearGlass);
+// Shared box helper used by body trim, bumpers and traffic vehicles.
+function box(parent,w,h,d,color,x=0,y=0,z=0,roughness=.55,metalness=.12){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color,roughness,metalness})
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
 // Bumpers, grille, lamps and wheel arches.
 box(car,1.76,.22,.24,0x292d32,0,.53,2.03,.42,.18);
 box(car,1.78,.22,.22,0x292d32,0,.52,-2.02,.42,.18);
@@ -182,6 +194,21 @@ for(const side of [-1,1]){
   for(let spoke=0;spoke<5;spoke++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.055,.34,.035),mat(0xd5dce2,.24,.8));bar.position.set(side*1.19,.47,z);bar.rotation.set(0,0,spoke*Math.PI/5);car.add(bar)}
  }
 }
+
+// Peugeot-206-inspired details: door seams, handles, side skirts and hood creases.
+for(const side of [-1,1]){
+ const seamMat=new THREE.MeshStandardMaterial({color:0x35101e,roughness:.72});
+ const doorSeam=new THREE.Mesh(new THREE.BoxGeometry(.018,.58,.012),seamMat);
+ doorSeam.position.set(side*.995,.91,-.12);car.add(doorSeam);
+ const handle=box(car,.035,.055,.22,0xc0c4c8,side*1.012,1.12,-.36,.3,.7);
+ const skirt=box(car,.09,.13,1.72,0x292a2d,side*.96,.39,-.02,.72,.15);
+ const hoodLine=new THREE.Mesh(new THREE.BoxGeometry(.025,.018,1.05),mat(0x4b101f,.5,.18));
+ hoodLine.position.set(side*.48,1.012,1.35);car.add(hoodLine);
+}
+// Front grille slats and a small neutral center badge.
+for(let i=0;i<4;i++)box(car,.62,.018,.025,0x777e84,0,.61,2.18-i*.045,.4,.45);
+const badge=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xc5cbd0,.24,.8));
+badge.position.set(0,.69,2.205);badge.scale.set(1,.72,.3);car.add(badge);
 const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 car.position.set(0,0,0);
 const traffic=[];
@@ -216,6 +243,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  renderer.render(scene,camera)
 }
 animate();
-function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))}
+function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
 </script></body></html>
