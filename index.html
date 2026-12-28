@@ -47,7 +47,19 @@ button:active{filter:brightness(1.35)}
 <div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE</span></h1><p>پیش‌نمایش سه‌بعدی رانندگی<br>گوشی را افقی نگه دار؛ فرمان سمت چپ و گاز و ترمز سمت راست هستند.</p><button id="start">شروع رانندگی</button></div></div>
 <div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (firstError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+  } catch (secondError) {
+    const card = document.querySelector('.startcard');
+    card.innerHTML = '<h1>خطا در بارگذاری بازی</h1><p>کتابخانه سه‌بعدی از اینترنت دریافت نشد. اینترنت گوشی را بررسی کن و صفحه را دوباره بارگذاری کن.</p><button id="retry">تلاش دوباره</button>';
+    document.querySelector('#retry').onclick = () => location.reload();
+    throw secondError;
+  }
+}
 const root=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,65,260);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
@@ -91,11 +103,20 @@ document.querySelector('#start').onclick=async()=>{
   try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}
   started=true;startScreen.style.display='none';resizeGame();
 };
-function hold(el,down,up){el.addEventListener('pointerdown',e=>{e.preventDefault();down();el.setPointerCapture?.(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();up()}))}
+function hold(el,down,up){
+  let active=false;
+  const press=e=>{e.preventDefault();if(active)return;active=true;down();try{el.setPointerCapture?.(e.pointerId)}catch(_){}};
+  const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up()};
+  el.addEventListener('pointerdown',press);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
 hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
 hold(document.querySelector('#steer'),e=>{left=true;right=false;steer=-1},()=>{left=false;right=false;steer=0});
 document.querySelector('#steer').addEventListener('pointermove',e=>{if(e.buttons){let r=e.currentTarget.getBoundingClientRect();let v=(e.clientX-r.left)/r.width;steer=(v-.5)*2;left=steer<-.12;right=steer>.12}});
-document.querySelector('#drift').addEventListener('pointerdown',e=>{e.preventDefault();drifting=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>document.querySelector('#drift').addEventListener(ev,()=>drifting=false));
+const driftButton=document.querySelector('#drift');
+driftButton.addEventListener('pointerdown',e=>{e.preventDefault();drifting=true;try{driftButton.setPointerCapture(e.pointerId)}catch(_){}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>driftButton.addEventListener(ev,()=>drifting=false));
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true;if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0});
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
