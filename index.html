@@ -225,8 +225,8 @@ window.__amirActivateGame=()=>{if(started)return;started=true;document.body.clas
 if(window.__amirStartRequested)window.__amirActivateGame();
 function hold(el,down,up){let active=false;const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up(e)};el.addEventListener('pointerdown',press,{passive:false});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release,{passive:false}));el.addEventListener('contextmenu',e=>e.preventDefault())}
 hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
-hold(document.querySelector('#left'),()=>{left=true;right=false;steer=-1},()=>{left=false;steer=right?1:0});
-hold(document.querySelector('#right'),()=>{right=true;left=false;steer=1},()=>{right=false;steer=left?-1:0});
+hold(document.querySelector('#left'),()=>{left=true;right=false;steer=1},()=>{left=false;steer=right?-1:0});
+hold(document.querySelector('#right'),()=>{right=true;left=false;steer=-1},()=>{right=false;steer=left?1:0});
 addEventListener('blur',()=>{gas=brake=left=right=drifting=false;steer=0});document.addEventListener('visibilitychange',()=>{if(document.hidden){gas=brake=left=right=drifting=false;steer=0}});
 const driftButton=document.querySelector('#drift');driftButton.addEventListener('pointerdown',e=>{e.preventDefault();drifting=true;try{driftButton.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>driftButton.addEventListener(ev,()=>drifting=false));
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true;if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1});
@@ -234,7 +234,7 @@ addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.ke
 const desiredCam=new THREE.Vector3(),lookTarget=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(started){
-  speed=gas?Math.min(155,speed+44*dt):Math.max(0,speed-7*dt);if(brake)speed=Math.max(0,speed-105*dt);
+  speed=gas?Math.min(250,speed+90*dt):Math.max(0,speed-7*dt);if(brake)speed=Math.max(0,speed-105*dt);
   const steerInput=steer||(left?-1:right?1:0);
   if(speed>1)heading+=steerInput*(drifting?1.55:1.05)*dt*(.35+speed/70);
   const distance=speed/3.6*dt*2.15;
