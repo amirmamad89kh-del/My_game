@@ -641,12 +641,12 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const isWheel=wheelName&&wheelShape&&wheelPosition;
   if(isWheel)wheelCandidates.push({obj,center,radius:Math.max(sz.y,sz.z),label});
   let parentNames='';for(let parent=obj.parent;parent;parent=parent.parent)parentNames+=' '+String(parent.name||'').toLowerCase();
-  const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(label)||/hatch_headlight_[lr]/.test(objectName+' '+parentNames);
-  const isHeadLightGlass=/hatch_headlightglass_[lr]/.test(objectName+' '+parentNames);
-  const isTailLight=/tail.?light|rear.?light|back.?light|taillight|rear.?lamp|tail.?lamp|چراغ.?عقب/.test(label+' '+parentNames);
-  const rearPosition=center.z<minZ+finalDims.z*.24&&center.y>minY+finalDims.y*.25&&center.y<minY+finalDims.y*.78&&Math.abs(center.x)>finalDims.x*.20;
-  // Fallback for rear lamp meshes whose GLB names do not contain "tail light".
-  const isRearLamp=isTailLight||(rearPosition&&sz.x<finalDims.x*.34&&sz.y<finalDims.y*.22&&sz.z<finalDims.z*.18);
+  const fullLampNames=(objectName+' '+parentNames+' '+names).toLowerCase();
+  const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(fullLampNames)||/hatch_headlight_[lr]|hatch_headlightglass_[lr]/.test(fullLampNames);
+  const isHeadLightGlass=/hatch_headlightglass_[lr]/.test(fullLampNames)||(/head.?light|headlamp|front.?lamp/.test(fullLampNames)&&/glass|lens|cover/.test(fullLampNames));
+  const isTailLight=/tail.?light|rear.?light|back.?light|taillight|rear.?lamp|tail.?lamp|چراغ.?عقب/.test(fullLampNames);
+  // Never infer a rear lamp from position alone: that was tinting front lamp parts red.
+  const isRearLamp=isTailLight&&!isHeadLight&&!isHeadLightGlass;
   const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
   for(const material of mats){
    if(!material)continue;
@@ -706,7 +706,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    peugeot206Wheels.push(pivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
- window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.285,Math.max(.88,finalDims.y*.61),-finalDims.z*.015],target:[-finalDims.x*.285,Math.max(.82,finalDims.y*.59),finalDims.z*.68]};
+ window.__amirInteriorCameras.peugeot206={position:[finalDims.x*.285,Math.max(.88,finalDims.y*.61),-finalDims.z*.015],target:[finalDims.x*.285,Math.max(.82,finalDims.y*.59),finalDims.z*.68]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
