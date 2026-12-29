@@ -568,7 +568,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const names=mats.map(m=>m?.name||'').join(' ').toLowerCase();
   const label=objectName+' '+names;
   const wheelName=/wheel|tire|tyre|rim|hub|sidewall|tread|disk|چرخ|لاستیک|رینگ/.test(label);
-  const wheelShape=sz.x<Math.max(sz.y,sz.z)*.78&&sz.y/Math.max(.001,sz.z)>.52&&sz.y/Math.max(.001,sz.z)<1.85;
+  const sortedWheelDims=[sz.x,sz.y,sz.z].sort((a,b)=>a-b);const wheelShape=sortedWheelDims[0]<sortedWheelDims[2]*.42&&sortedWheelDims[1]>sortedWheelDims[2]*.72;
   const wheelPosition=Math.abs(center.x)>finalDims.x*.22&&center.y>minY+finalDims.y*.10&&center.y<minY+finalDims.y*.52&&Math.abs(center.z)>finalDims.z*.19;
   const isWheel=wheelName&&wheelShape&&wheelPosition;
   if(isWheel)wheelCandidates.push({obj,center,radius:Math.max(sz.y,sz.z),label});
