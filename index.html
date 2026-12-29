@@ -316,11 +316,12 @@ const loadStatus=document.createElement('div');
    }
    const materialNames=(Array.isArray(obj.material)?obj.material:[obj.material]).map(m=>m?.name||'').join(' ').toLowerCase();
    const label=((obj.name||'')+' '+(obj.parent?.name||'')+' '+materialNames).toLowerCase();
-   const isGlass=/glass|window|windshield/.test(label);
-   const isTrim=/tire|tyre|rubber|wheel|(^|[^a-z])rim([^a-z]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo/.test(label);
-   const isBody=/body|fender|hood|door|bumper|tailgate|hatch/.test(label)&&!isTrim;
+   const isGlass=/glass|window|windshield|windscreen|glazing|backlight|rear.?screen|quarter.?light|rear.?window|back.?window|rear.?glass|trunk.?glass|boot.?glass|heckscheibe|scheibe/.test(label);
+   const isTrim=/tire|tyre|rubber|wheel|(^|[^a-z])rim([^a-z]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo|wiper|exhaust/.test(label);
+   const isBody=/body|fender|hood|door|bumper|tailgate|hatch|side.?panel|quarter.?panel|kotfl|tuer|tur|car.?paint|exterior|shell/.test(label)&&!isTrim;
    if(isBody)bodyMeshCount++;
-   const color=isGlass?0x78b8d0:(isBody?0x800020:0x252a30);
+   // Unnamed exterior panels, including the passenger door, must not become black.
+   const color=isGlass?0x78b8d0:(isTrim?0x252a30:0x800020);
    obj.material=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:isGlass,opacity:isGlass?.48:1,depthWrite:!isGlass,toneMapped:false});
    obj.renderOrder=isGlass?3:2;
    solidMeshCount++;
@@ -328,27 +329,7 @@ const loadStatus=document.createElement('div');
   console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount,dims:dims.toArray(),scale});
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
-  // Mount both mirrors close to the front door pillars and paint the housings body-red.
-  const finalDims=dims.clone().multiplyScalar(scale);
-  const mirrorY=Math.max(.68,finalDims.y*.48);
-  const mirrorZ=finalDims.z*.255;
-  const mirrorHousingMat=new THREE.MeshBasicMaterial({color:0x800020});
-  const mirrorArmMat=new THREE.MeshBasicMaterial({color:0x4b1020});
-  const mirrorGlassMat=new THREE.MeshBasicMaterial({color:0x9fc8d6,side:THREE.DoubleSide});
-  for(const side of [-1,1]){
-   const mirror=new THREE.Group();
-   mirror.position.set(side*(finalDims.x*.475),mirrorY,mirrorZ);
-   const arm=new THREE.Mesh(new THREE.BoxGeometry(.09,.055,.15),mirrorArmMat);
-   arm.position.set(side*.025,-.055,-.045);
-   mirror.add(arm);
-   const housing=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.23),mirrorHousingMat);
-   housing.position.set(side*.075,0,.015);
-   mirror.add(housing);
-   const glass=new THREE.Mesh(new THREE.BoxGeometry(.012,.078,.16),mirrorGlassMat);
-   glass.position.set(side*.174,0,.015);
-   mirror.add(glass);
-   car.add(mirror);
-  }
+  // Use the mirrors already included in the original Peugeot 206 model.
   window.__amirInteriorCamera={position:[0,Math.max(1.05,finalDims.y*.68),-finalDims.z*.12],target:[0,Math.max(.95,finalDims.y*.61),finalDims.z*.42]};
   if(bodyMeshCount===0 || solidMeshCount===0){
    model.visible=false;
