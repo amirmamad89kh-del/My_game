@@ -20,9 +20,13 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .pedal svg{width:42%;height:42%}
 #gas{background:#176d52c9;border-color:#76d6b3aa}#brake{background:#9e243ac9;border-color:#ff8b9aaa}
 #drift{position:absolute;top:68px;right:14px;left:auto;bottom:auto;transform:none;width:clamp(54px,9vh,76px);height:clamp(54px,9vh,76px);border-radius:50%;font-size:11px;background:#9b6a1fc9}
-#camera-selector{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:15;display:flex;gap:6px;pointer-events:auto}
-.camera-option{border:1px solid #ffffff66;border-radius:10px;background:#111c;color:white;padding:9px 13px;font-weight:800;font-size:12px;touch-action:manipulation}
-.camera-option.active{background:#e2a72e;color:#171717;border-color:#ffe0a0}
+#camera-cycle{position:fixed;top:12px;left:12px;z-index:16;border:1px solid #ffffff66;border-radius:12px;background:#111c;color:white;padding:10px 13px;font-weight:900;font-size:12px;touch-action:manipulation;pointer-events:auto}
+#rpm-gauge{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(230px,34vw);height:112px;z-index:8;pointer-events:none;text-align:center;background:#07101dbb;border:1px solid #ffffff35;border-radius:18px 18px 12px 12px;padding:2px 12px 7px;backdrop-filter:blur(8px)}
+#rpm-gauge svg{position:absolute;inset:0;width:100%;height:100%}
+#rpm-track,#rpm-progress{fill:none;stroke-width:8;stroke-linecap:round}
+#rpm-track{stroke:#ffffff26}#rpm-progress{stroke:#e2a72e;stroke-dasharray:195;stroke-dashoffset:195}
+.gauge-speed{position:relative;z-index:1;margin-top:43px;font-size:30px;font-weight:900;line-height:1;color:#fff}
+.gauge-unit{font-size:10px;color:#cbd5e1}.gauge-rpm{position:relative;z-index:1;font-size:10px;color:#e2a72e;margin-top:2px}
 #gear-selector{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:9px 7px;border:1px solid #ffffff44;border-radius:15px;background:#07101dcc;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
 .gear-title{font-size:10px;text-align:center;color:#cbd5e1;margin-bottom:2px}
 .gear-option{width:42px;height:40px;border-radius:9px;font-size:17px;font-weight:900;background:#182536;border:1px solid #ffffff45}
@@ -44,12 +48,9 @@ button:active{filter:brightness(1.35)}
 <body>
 <div id="game"></div>
 <div id="hud">
- <div class="top"><div class="logo">AMIR <span>DRIVE</span> <small style="font-size:10px;color:#c5d0df">3D TEST</small></div><div class="panel">سرعت<br><b id="speed">۰</b> <small>km/h</small></div><div class="panel">امتیاز <b id="score">۰</b></div></div>
- <div id="camera-selector" aria-label="انتخاب دوربین">
-  <button class="camera-option active" data-camera="chase">پشت</button>
-  <button class="camera-option" data-camera="hood">کاپوت</button>
-  <button class="camera-option" data-camera="interior">داخل</button>
- </div>
+ <div class="top"><div class="logo">AMIR <span>DRIVE</span></div><div class="panel">امتیاز <b id="score">۰</b></div></div>
+ <button id="camera-cycle" aria-label="تغییر حالت دوربین">دوربین: پشت</button>
+ <div id="rpm-gauge" aria-label="سرعت و دور موتور"><svg viewBox="0 0 164 100" aria-hidden="true"><path id="rpm-track" d="M 20 82 A 62 62 0 0 1 144 82"/><path id="rpm-progress" d="M 20 82 A 62 62 0 0 1 144 82"/></svg><div class="gauge-speed"><span id="speed">۰</span><span class="gauge-unit"> km/h</span></div><div class="gauge-rpm"><span id="rpm-value">۸۵۰</span> RPM</div></div>
  <div id="gear-selector" aria-label="گیربکس اتومات">
   <div class="gear-title">گیربکس</div>
   <button class="gear-option" data-gear="P">P</button>
@@ -66,7 +67,7 @@ button:active{filter:brightness(1.35)}
  </div>
  <button id="drift">دریفت</button>
 </div>
-<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE</span></h1><p>پیش‌نمایش سه‌بعدی رانندگی<br>گوشی را افقی نگه دار؛ فرمان سمت چپ و گاز و ترمز سمت راست هستند.</p><button id="start">شروع رانندگی</button></div></div>
+<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE</span></h1><p>بازی رانندگی سه‌بعدی<br>برای شروع، گوشی را افقی نگه دار.</p><button id="start">شروع بازی</button></div></div>
 <div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
 <script>
 window.__amirStartRequested=false;
@@ -199,10 +200,10 @@ box(car,.26,.055,.025,0x15191d,0,1.04,.735,.42,.3);
 for(const x of [-.16,.16])box(car,.12,.055,.025,0x9ca7ac,x,1.22,.735,.35,.55);
 for(let i=0;i<3;i++){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,16),trimMat);knob.rotation.x=Math.PI/2;knob.position.set((i-1)*.105,1.10,.755);car.add(knob)}
 const steering=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,10,32),mat(0x111418,.55,.3));
-steering.position.set(-.48,1.34,.38);steering.rotation.x=.12;car.add(steering);
-const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.06,20),trimMat);hub.rotation.x=Math.PI/2;hub.position.set(-.48,1.34,.40);car.add(hub);
-for(let a=0;a<3;a++){const spoke=box(car,.035,.22,.035,0x9ba2a6,-.48,1.34,.39,.45,.5);spoke.rotation.z=a*Math.PI*2/3}
-box(car,.18,.12,.26,0x30343a,-.48,1.05,.14,.8);
+steering.position.set(-.58,1.34,.38);steering.rotation.x=.12;car.add(steering);
+const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.06,20),trimMat);hub.rotation.x=Math.PI/2;hub.position.set(-.58,1.34,.40);car.add(hub);
+for(let a=0;a<3;a++){const spoke=box(car,.035,.22,.035,0x9ba2a6,-.58,1.34,.39,.45,.5);spoke.rotation.z=a*Math.PI*2/3}
+box(car,.18,.12,.26,0x30343a,-.58,1.05,.14,.8);
 for(const side of [-1,1]){
  const visor=box(car,.48,.045,.20,0x34383b,side*.39,1.91,.56,.95);visor.rotation.x=-.12;
 }
@@ -278,11 +279,12 @@ window.__amirActivateGame=()=>{if(started)return;started=true;document.body.clas
 if(window.__amirStartRequested)window.__amirActivateGame();
 function hold(el,down,up){let active=false;const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up(e)};el.addEventListener('pointerdown',press,{passive:false});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release,{passive:false}));el.addEventListener('contextmenu',e=>e.preventDefault())}
 hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
-const cameraButtons=[...document.querySelectorAll('.camera-option')];
-cameraButtons.forEach(b=>b.addEventListener('click',()=>{
- cameraMode=b.dataset.camera;
- cameraButtons.forEach(x=>x.classList.toggle('active',x===b));
-}));
+const cameraNames={chase:"پشت",hood:"کاپوت",interior:"داخل"};
+const cameraCycle=document.querySelector("#camera-cycle");
+cameraCycle.addEventListener("click",()=>{
+ cameraMode=cameraMode==="chase"?"hood":cameraMode==="hood"?"interior":"chase";
+ cameraCycle.textContent="دوربین: "+cameraNames[cameraMode];
+});
 const gearButtons=[...document.querySelectorAll('.gear-option')];
 function setGear(next){
  if(speed>2.5)return;
@@ -314,7 +316,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
   // Keep the shadow camera centered on the moving car.
   
-  score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');
+  score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');const rpm=Math.min(8000,850+speed*24+(gas?900:0));document.querySelector('#rpm-value').textContent=Math.round(rpm).toLocaleString('fa-IR');document.querySelector('#rpm-progress').style.strokeDashoffset=String(195*(1-rpm/8000));
  }
  if(cameraMode==='chase'){
   desiredCam.copy(car.localToWorld(new THREE.Vector3(0,5.4,-10)));
@@ -323,10 +325,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   desiredCam.copy(car.localToWorld(new THREE.Vector3(0,1.62,1.18)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
  }else{
-  desiredCam.copy(car.localToWorld(new THREE.Vector3(-.08,1.57,.05)));
+  desiredCam.copy(car.localToWorld(new THREE.Vector3(-.34,1.57,.05)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.48,24)));
  }
- camera.position.lerp(desiredCam,cameraAlpha(dt));
+ camera.position.copy(desiredCam);
  camera.lookAt(lookTarget);
  renderer.render(scene,camera)
 }
