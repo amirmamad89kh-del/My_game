@@ -675,7 +675,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const frontSide=Math.abs(center.x*carForwardZ-center.z*carForwardX);
   const isFrontLampRegion=forwardProjection>carLength*.27&&frontSide>carLength*.20&&center.y>minY+finalDims.y*.34&&center.y<minY+finalDims.y*.82&&sz.x<carLength*.34&&sz.z<carLength*.34;
   const isRearLamp=isTailLight&&!isHeadLight&&!isHeadLightGlass&&!isFrontLampRegion;
-  const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
+  const isBodyPaint=/body|paint|car.?shell|exterior| кузов|bonnet|hood|fender|mudguard|wheel.?arch|quarter.?panel|bumper|wing|کاپوت|گلگیر/.test(label);
   // Lamp meshes must not share mutable material instances: rear-lamp red tint
   // otherwise leaks onto front headlamps when the GLB reuses one material.
   if(isHeadLight||isHeadLightGlass||isRearLamp){
@@ -724,28 +724,24 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    material.needsUpdate=true;
   }
  });
- // Restore the two original fender shell surfaces explicitly.
- // The GLB contains hatch_fender_R/L groups; their body panels use a dark
- // shared source material, so give only these two panels a clean opaque paint.
+ // Keep fender shells as opaque, depth-tested exterior panels.
+ // Hide exported helper/edge lines so they do not show through the cabin.
  let fenderGroupCount=0,fenderSurfaceCount=0;
  model.traverse(group=>{
   if(!/^hatch_fender_[rl]$/i.test(String(group.name||'')))return;
   fenderGroupCount++;group.visible=true;
   group.traverse(part=>{
-   if(part.isLine||part.isLineSegments){part.visible=true;part.frustumCulled=false;return;}
+   if(part.isLine||part.isLineSegments){part.visible=false;return;}
    if(!part.isMesh)return;
    part.visible=true;part.frustumCulled=false;
    if(/body__prim_env_4_spec/i.test(String(part.name||''))){
     const makePaint=()=>new THREE.MeshStandardMaterial({
      color:0x858a90,metalness:.62,roughness:.24,
-     side:THREE.DoubleSide,transparent:false,opacity:1,
-     depthTest:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+     side:THREE.FrontSide,transparent:false,opacity:1,
+     depthTest:true,depthWrite:true
     });
     part.material=Array.isArray(part.material)?part.material.map(()=>makePaint()):makePaint();
-    // Render the actual fender panels after the wheel/body pass so they cannot
-    // disappear behind coincident body surfaces in the exported GLB.
-    part.renderOrder=50;
-    part.visible=true;part.frustumCulled=false;
+    part.renderOrder=0;part.visible=true;part.frustumCulled=false;
     fenderSurfaceCount++;
    }
   });
