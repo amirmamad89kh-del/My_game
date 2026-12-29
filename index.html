@@ -242,6 +242,13 @@ function box(parent,w,h,d,color,x=0,y=0,z=0,roughness=.55,metalness=.12){
 box(car,1.76,.22,.24,0x292d32,0,.53,2.03,.42,.18);
 box(car,1.78,.22,.22,0x292d32,0,.52,-2.02,.42,.18);
 box(car,1.02,.16,.07,0x0b1014,0,.59,2.16,.65);
+// Pair of lower front fog lamps integrated into the 206-style bumper.
+for(const side of [-1,1]){
+ const fogHousing=new THREE.Mesh(new THREE.BoxGeometry(.27,.13,.09),mat(0x171b20,.72,.28));
+ fogHousing.position.set(side*.68,.56,2.17);car.add(fogHousing);
+ const fogLens=new THREE.Mesh(new THREE.BoxGeometry(.19,.075,.035),new THREE.MeshStandardMaterial({color:0xfff1c9,emissive:0xffd77a,emissiveIntensity:.75,roughness:.22,metalness:.08}));
+ fogLens.position.set(side*.68,.565,2.225);car.add(fogLens);
+}
 for(const side of [-1,1]){
  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.18,.12),new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0x8b6428,roughness:.2}));
  lamp.position.set(side*.64,.83,2.05);car.add(lamp);
