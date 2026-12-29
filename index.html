@@ -95,6 +95,20 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
 const sun=new THREE.DirectionalLight(0xffe1b4,2.25);sun.position.set(-45,85,35);sun.castShadow=false;scene.add(sun);
+// Soft studio reflection environment for metallic car paint and clear headlamp lenses.
+const carStudioCanvas=document.createElement('canvas');carStudioCanvas.width=1024;carStudioCanvas.height=512;
+const carStudioCtx=carStudioCanvas.getContext('2d');
+const carStudioGradient=carStudioCtx.createLinearGradient(0,0,0,512);
+carStudioGradient.addColorStop(0,'#aab6c2');carStudioGradient.addColorStop(.42,'#596675');carStudioGradient.addColorStop(1,'#111923');
+carStudioCtx.fillStyle=carStudioGradient;carStudioCtx.fillRect(0,0,1024,512);
+carStudioCtx.fillStyle='rgba(245,250,255,.92)';
+carStudioCtx.fillRect(105,65,125,285);carStudioCtx.fillRect(395,30,82,325);carStudioCtx.fillRect(760,75,145,260);
+carStudioCtx.fillStyle='rgba(210,225,240,.42)';
+carStudioCtx.fillRect(0,390,1024,36);carStudioCtx.fillRect(275,0,42,512);carStudioCtx.fillRect(610,0,34,512);
+const carStudioEnvironment=new THREE.CanvasTexture(carStudioCanvas);
+carStudioEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+carStudioEnvironment.colorSpace=THREE.SRGBColorSpace;
+carStudioEnvironment.needsUpdate=true;scene.environment=carStudioEnvironment;
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function noiseTexture(size=256,rough=false){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=rough?'#b8b8b8':'#555';x.fillRect(0,0,size,size);for(let octave=0;octave<4;octave++){const step=[32,12,4,1][octave],alpha=[.22,.16,.12,.08][octave];for(let y=0;y<size;y+=step)for(let z=0;z<size;z+=step){const n=Math.floor(90+Math.random()*165);x.globalAlpha=alpha;x.fillStyle='rgb('+n+','+n+','+n+')';x.fillRect(z,y,step,step)}}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=4;t.colorSpace=rough?THREE.NoColorSpace:THREE.SRGBColorSpace;return t}
 const asphalt=new THREE.MeshStandardMaterial({color:0x62676b,map:noiseTexture(256),roughness:.97,roughnessMap:noiseTexture(256,true)});
@@ -581,16 +595,16 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   for(const material of mats){
    if(!material)continue;
    if(isHeadLightGlass){
-    material.color?.set(0xf4faff);material.transparent=true;material.opacity=.22;
-    material.roughness=.045;material.metalness=0;material.depthWrite=false;
+    material.color?.set(0xf4faff);material.transparent=true;material.opacity=.18;
+    material.roughness=.025;material.metalness=0;material.envMapIntensity=1.8;material.depthWrite=false;
    }
    else if(isHeadLight){
     material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);
-    material.emissiveIntensity=.32;material.roughness=.16;material.metalness=.18;
+    material.emissiveIntensity=.48;material.roughness=.12;material.metalness=.12;material.envMapIntensity=1.6;
    }
    else if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
    else if(isWheel){const materialLabel=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(materialLabel)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(objectName);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;}
-   else if(isBodyPaint){material.color?.set(0x777b80);material.metalness=.88;material.roughness=.12;material.envMapIntensity=2.2;}
+   else if(isBodyPaint){material.color?.set(0x858a90);material.metalness=.82;material.roughness=.075;material.envMapIntensity=2.5;}
    material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();
    for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;
    material.needsUpdate=true;
