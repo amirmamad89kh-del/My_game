@@ -645,8 +645,14 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(fullLampNames)||/hatch_headlight_[lr]|hatch_headlightglass_[lr]/.test(fullLampNames);
   const isHeadLightGlass=/hatch_headlightglass_[lr]/.test(fullLampNames)||(/head.?light|headlamp|front.?lamp/.test(fullLampNames)&&/glass|lens|cover/.test(fullLampNames));
   const isTailLight=/tail.?light|rear.?light|back.?light|taillight|rear.?lamp|tail.?lamp|چراغ.?عقب/.test(fullLampNames);
-  // Never infer a rear lamp from position alone: that was tinting front lamp parts red.
-  const isRearLamp=isTailLight&&!isHeadLight&&!isHeadLightGlass;
+  // Identify unlabelled red lamp pieces at the front by their position along
+  // the car's forward axis, including models rotated during normalization.
+  const carForwardX=Math.sin(model.rotation.y),carForwardZ=Math.cos(model.rotation.y);
+  const forwardProjection=center.x*carForwardX+center.z*carForwardZ;
+  const carLength=Math.max(finalDims.x,finalDims.z);
+  const frontSide=Math.abs(center.x*carForwardZ-center.z*carForwardX);
+  const isFrontLampRegion=forwardProjection>carLength*.27&&frontSide>carLength*.20&&center.y>minY+finalDims.y*.34&&center.y<minY+finalDims.y*.82&&sz.x<carLength*.34&&sz.z<carLength*.34;
+  const isRearLamp=isTailLight&&!isHeadLight&&!isHeadLightGlass&&!isFrontLampRegion;
   const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
   // Lamp meshes must not share mutable material instances: rear-lamp red tint
   // otherwise leaks onto front headlamps when the GLB reuses one material.
@@ -657,7 +663,15 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const paintMats=Array.isArray(obj.material)?obj.material:[obj.material];
   for(const material of paintMats){
    if(!material)continue;
-   if(isHeadLightGlass){
+   const materialColor=material.color;
+   const looksRed=!!materialColor&&materialColor.r>materialColor.g*1.35&&materialColor.r>materialColor.b*1.35;
+   if(isFrontLampRegion&&looksRed){
+    material.color.set(0xffffff);material.transparent=false;material.opacity=1;
+    material.roughness=.12;material.metalness=.18;
+    if(material.emissive)material.emissive.set(0x000000);
+    material.emissiveIntensity=0;
+   }
+   else if(isHeadLightGlass){
     // Clear outer lens: keep the detailed reflector and bulb meshes visible behind it.
     material.color?.set(0xffffff);material.transparent=true;material.opacity=.10;
     material.roughness=.012;material.metalness=0;material.envMapIntensity=2.8;
