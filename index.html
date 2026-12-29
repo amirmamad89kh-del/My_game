@@ -570,7 +570,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const wheelName=/wheel|tire|tyre|rim|hub|sidewall|tread|disk|چرخ|لاستیک|رینگ/.test(label);
   const wheelShape=sz.x<Math.max(sz.y,sz.z)*.78&&sz.y/Math.max(.001,sz.z)>.52&&sz.y/Math.max(.001,sz.z)<1.85;
   const wheelPosition=Math.abs(center.x)>finalDims.x*.22&&center.y>minY+finalDims.y*.10&&center.y<minY+finalDims.y*.52&&Math.abs(center.z)>finalDims.z*.19;
-  const isWheel=wheelName&&wheelPosition;
+  const isWheel=wheelName&&wheelShape&&wheelPosition;
   if(isWheel)wheelCandidates.push({obj,center,radius:Math.max(sz.y,sz.z),label});
   const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(label);
   const rearPosition=center.z<minZ+finalDims.z*.24&&center.y>minY+finalDims.y*.25&&center.y<minY+finalDims.y*.78&&Math.abs(center.x)>finalDims.x*.20;
