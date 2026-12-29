@@ -589,25 +589,32 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  });
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
   peugeot206Wheels.length=0;
-  // Rotate only the front-right wheel assembly. Leave all materials unchanged.
-  let singleWheel=null;
+  // Give each of the four named wheel assemblies its own pivot.
+  // Only wheel groups are re-parented; body meshes and materials stay untouched.
+  const wheelNames=new Set([
+   'steelwheel_01a_14x5_FR',
+   'steelwheel_01a_14x5_FL',
+   'steelwheel_01a_14x5_RR',
+   'steelwheel_01a_14x5_RL'
+  ]);
+  const wheelAssemblies=[];
   model.traverse(obj=>{
-   if(!singleWheel&&/^steelwheel_01a_14x5_fr$/i.test(String(obj.name||'')))singleWheel=obj;
+   if(wheelNames.has(String(obj.name||'')))wheelAssemblies.push(obj);
   });
-  if(singleWheel){
-   const wheelBox=new THREE.Box3().setFromObject(singleWheel);
+  for(const wheelAssembly of wheelAssemblies){
+   const wheelBox=new THREE.Box3().setFromObject(wheelAssembly);
    const wheelCenter=wheelBox.getCenter(new THREE.Vector3());
    const pivot=new THREE.Group();
-   pivot.name='PEUGEOT206_SINGLE_WHEEL_PIVOT';
+   pivot.name='PEUGEOT206_WHEEL_PIVOT_'+wheelAssembly.name.slice(-2);
    pivot.position.copy(model.worldToLocal(wheelCenter.clone()));
    model.add(pivot);
-   pivot.attach(singleWheel);
+   pivot.attach(wheelAssembly);
    peugeot206Wheels.push(pivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.205,Math.max(.82,finalDims.y*.57),-finalDims.z*.105],target:[-finalDims.x*.205,Math.max(.76,finalDims.y*.53),finalDims.z*.50]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
- console.info('Peugeot 206 loaded',{meshCount,singleWheel:!!singleWheel,dimensions:finalDims.toArray()});
+ console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray()});
 },undefined,error=>{
  console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;
  let warning=document.getElementById('car-load-notice');
