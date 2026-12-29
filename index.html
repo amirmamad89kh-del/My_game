@@ -648,7 +648,14 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   // Never infer a rear lamp from position alone: that was tinting front lamp parts red.
   const isRearLamp=isTailLight&&!isHeadLight&&!isHeadLightGlass;
   const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
-  for(const material of mats){
+  // Lamp meshes must not share mutable material instances: rear-lamp red tint
+  // otherwise leaks onto front headlamps when the GLB reuses one material.
+  if(isHeadLight||isHeadLightGlass||isRearLamp){
+   const isolated=Array.isArray(obj.material)?obj.material.map(material=>material?.clone?.()||material):(obj.material?.clone?.()||obj.material);
+   obj.material=isolated;
+  }
+  const paintMats=Array.isArray(obj.material)?obj.material:[obj.material];
+  for(const material of paintMats){
    if(!material)continue;
    if(isHeadLightGlass){
     // Clear outer lens: keep the detailed reflector and bulb meshes visible behind it.
