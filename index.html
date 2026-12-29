@@ -20,6 +20,9 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .pedal svg{width:42%;height:42%}
 #gas{background:#176d52c9;border-color:#76d6b3aa}#brake{background:#9e243ac9;border-color:#ff8b9aaa}
 #drift{position:absolute;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);left:50%;transform:translateX(-50%);width:clamp(54px,9vh,76px);height:clamp(54px,9vh,76px);border-radius:50%;font-size:11px;background:#9b6a1fc9}
+#camera-selector{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:15;display:flex;gap:6px;pointer-events:auto}
+.camera-option{border:1px solid #ffffff66;border-radius:10px;background:#111c;color:white;padding:9px 13px;font-weight:800;font-size:12px;touch-action:manipulation}
+.camera-option.active{background:#e2a72e;color:#171717;border-color:#ffe0a0}
 #gear-selector{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:9px 7px;border:1px solid #ffffff44;border-radius:15px;background:#07101dcc;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
 .gear-title{font-size:10px;text-align:center;color:#cbd5e1;margin-bottom:2px}
 .gear-option{width:42px;height:40px;border-radius:9px;font-size:17px;font-weight:900;background:#182536;border:1px solid #ffffff45}
@@ -42,6 +45,11 @@ button:active{filter:brightness(1.35)}
 <div id="game"></div>
 <div id="hud">
  <div class="top"><div class="logo">AMIR <span>DRIVE</span> <small style="font-size:10px;color:#c5d0df">3D TEST</small></div><div class="panel">سرعت<br><b id="speed">۰</b> <small>km/h</small></div><div class="panel">امتیاز <b id="score">۰</b></div></div>
+ <div id="camera-selector" aria-label="انتخاب دوربین">
+  <button class="camera-option active" data-camera="chase">پشت</button>
+  <button class="camera-option" data-camera="hood">کاپوت</button>
+  <button class="camera-option" data-camera="interior">داخل</button>
+ </div>
  <div id="gear-selector" aria-label="گیربکس اتومات">
   <div class="gear-title">گیربکس</div>
   <button class="gear-option" data-gear="P">P</button>
@@ -165,13 +173,45 @@ loftMesh(car,[
 // Black sculpted hood follows the tapered front deck.
 curvedPanel(car,.68,2.02,.91,.72,.99,.86,black,.28);
 // Curved roof and tapered windshield pillars form the recognizable hatchback profile.
-loftMesh(car,[
+const cabinShell=loftMesh(car,[
  {z:-1.40,bottom:.78,shoulder:.78,top:.65,baseY:1.02,shoulderY:1.68,topY:1.74},
  {z:-1.05,bottom:.80,shoulder:.78,top:.70,baseY:1.03,shoulderY:1.82,topY:1.88},
  {z:-.48,bottom:.82,shoulder:.79,top:.72,baseY:1.04,shoulderY:1.98,topY:2.02},
  {z:.28,bottom:.82,shoulder:.78,top:.71,baseY:1.03,shoulderY:1.96,topY:2.00},
  {z:.82,bottom:.77,shoulder:.75,top:.66,baseY:1.00,shoulderY:1.68,topY:1.73}
 ],glass,.22,.2);
+cabinShell.material.transparent=true;cabinShell.material.opacity=.24;cabinShell.material.depthWrite=false;
+// Cockpit details: two seats, dashboard, steering wheel, radio, vents and sun visors.
+const interiorMat=mat(0x24272b,.78),seatMat=mat(0x171a1e,.92),trimMat=mat(0x777d82,.48,.38);
+for(const side of [-1,1]){
+ const seat=new THREE.Group();seat.position.set(side*.43,.48,-.62);car.add(seat);
+ box(seat,.62,.18,.72,0x202327,0,0,0,.92);
+ box(seat,.62,.88,.20,0x202327,0,.43,-.23,.9);
+ box(seat,.52,.12,.58,0x30353a,0,.12,.02,.9);
+ box(seat,.58,.12,.18,0x30353a,0,.84,-.23,.9);
+ for(const x of [-.22,.22])box(seat,.055,.72,.12,0x111316,x,.48,-.23,.95);
+}
+box(car,1.48,.20,.42,0x25292e,0,1.18,.60,.78,.12);
+box(car,.82,.16,.34,0x171b20,0,1.30,.54,.7,.2);
+box(car,.36,.19,.035,0x101a20,0,1.30,.72,.25,.3);
+box(car,.30,.075,.035,0x8c979d,0,1.12,.73,.38,.35);
+box(car,.26,.055,.025,0x15191d,0,1.04,.735,.42,.3);
+for(const x of [-.16,.16])box(car,.12,.055,.025,0x9ca7ac,x,1.22,.735,.35,.55);
+for(let i=0;i<3;i++){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,16),trimMat);knob.rotation.x=Math.PI/2;knob.position.set((i-1)*.105,1.10,.755);car.add(knob)}
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,10,32),mat(0x111418,.55,.3));
+steering.position.set(-.48,1.34,.38);steering.rotation.x=.12;car.add(steering);
+const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.06,20),trimMat);hub.rotation.x=Math.PI/2;hub.position.set(-.48,1.34,.40);car.add(hub);
+for(let a=0;a<3;a++){const spoke=box(car,.035,.22,.035,0x9ba2a6,-.48,1.34,.39,.45,.5);spoke.rotation.z=a*Math.PI*2/3}
+box(car,.18,.12,.26,0x30343a,-.48,1.05,.14,.8);
+for(const side of [-1,1]){
+ const visor=box(car,.48,.045,.20,0x34383b,side*.39,1.91,.56,.95);visor.rotation.x=-.12;
+}
+box(car,.18,.07,.16,0x171a1e,0,1.93,.26,.6);
+box(car,.12,.025,.08,0xb9a76b,0,1.97,.26,.4,.2);
+for(const side of [-1,1]){
+ box(car,.075,.48,1.25,0x252a2f,side*.78,1.05,-.18,.86);
+ box(car,.025,.045,.22,0xaab0b4,side*.825,1.15,-.28,.35,.7);
+}
 // Glazed side panels, windshield and rear hatch glass.
 for(const side of [-1,1]){
  const sideGlass=new THREE.Mesh(new THREE.BoxGeometry(.035,.55,1.52),new THREE.MeshStandardMaterial({color:0x193442,roughness:.2,metalness:.25,transparent:true,opacity:.88}));
@@ -232,12 +272,17 @@ const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 car.position.set(0,0,0);
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
-let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,heading=0,gearMode='D',clock=new THREE.Clock();
+let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,heading=0,gearMode='D',cameraMode='chase',clock=new THREE.Clock();
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
 window.__amirActivateGame=()=>{if(started)return;started=true;document.body.classList.add('force-landscape');startScreen.style.display='none';resizeGame();try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 if(window.__amirStartRequested)window.__amirActivateGame();
 function hold(el,down,up){let active=false;const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up(e)};el.addEventListener('pointerdown',press,{passive:false});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release,{passive:false}));el.addEventListener('contextmenu',e=>e.preventDefault())}
 hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
+const cameraButtons=[...document.querySelectorAll('.camera-option')];
+cameraButtons.forEach(b=>b.addEventListener('click',()=>{
+ cameraMode=b.dataset.camera;
+ cameraButtons.forEach(x=>x.classList.toggle('active',x===b));
+}));
 const gearButtons=[...document.querySelectorAll('.gear-option')];
 function setGear(next){
  if(speed>2.5)return;
@@ -253,6 +298,7 @@ const driftButton=document.querySelector('#drift');driftButton.addEventListener(
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true;if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0});
 const desiredCam=new THREE.Vector3(),lookTarget=new THREE.Vector3();
+const cameraAlpha=dt=>1-Math.exp(-9*dt);
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(started){
   const driveEnabled=(gearMode==='D'||gearMode==='R');
@@ -270,8 +316,18 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   
   score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');
  }
- desiredCam.set(car.position.x-Math.sin(heading)*10,5.4,car.position.z-Math.cos(heading)*10);
- camera.position.lerp(desiredCam,.09);lookTarget.set(car.position.x,1.05,car.position.z);camera.lookAt(lookTarget);
+ if(cameraMode==='chase'){
+  desiredCam.copy(car.localToWorld(new THREE.Vector3(0,5.4,-10)));
+  lookTarget.set(car.position.x,1.05,car.position.z);
+ }else if(cameraMode==='hood'){
+  desiredCam.copy(car.localToWorld(new THREE.Vector3(0,1.62,1.18)));
+  lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
+ }else{
+  desiredCam.copy(car.localToWorld(new THREE.Vector3(-.08,1.57,.05)));
+  lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.48,24)));
+ }
+ camera.position.lerp(desiredCam,cameraAlpha(dt));
+ camera.lookAt(lookTarget);
  renderer.render(scene,camera)
 }
 animate();
