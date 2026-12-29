@@ -436,7 +436,7 @@ const loadStatus=document.createElement('div');
   setTimeout(()=>{if(typeof window.__amirActivateGame==='function')window.__amirActivateGame();},650);
   setTimeout(()=>loadStatus.remove(),1800);
  }
- const loadingFailsafe=setTimeout(()=>finishWithFallback('model request timed out'),20000);
+ const loadingFailsafe=setTimeout(()=>finishWithFallback('model loading exceeded 8 seconds; using built-in car'),8000);
  new GLTFLoader().load(modelUrl,gltf=>{
  const model=gltf.scene;
  model.updateMatrixWorld(true);
