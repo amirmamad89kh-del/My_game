@@ -466,7 +466,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
  model.updateMatrixWorld(true);
  bounds=new THREE.Box3().setFromObject(model);
  const dims=bounds.getSize(new THREE.Vector3());
- model.scale.setScalar(4.65/Math.max(dims.x,dims.z));
+ model.scale.setScalar(5.15/Math.max(dims.x,dims.z));
  model.updateMatrixWorld(true);
  bounds=new THREE.Box3().setFromObject(model);
  model.position.y-=bounds.min.y;
@@ -503,7 +503,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  model.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(model);const dims=bounds.getSize(new THREE.Vector3());
  model.scale.setScalar(4.65/Math.max(dims.x,dims.z));model.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(model);
  model.position.y-=bounds.min.y;model.position.x-=(bounds.min.x+bounds.max.x)/2;model.position.z-=(bounds.min.z+bounds.max.z)/2;
- let meshCount=0;model.traverse(obj=>{if(!obj.isMesh)return;meshCount++;obj.visible=true;obj.frustumCulled=false;const materials=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of materials)if(material){material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}});
+ let meshCount=0;model.traverse(obj=>{if(!obj.isMesh)return;meshCount++;obj.visible=true;obj.frustumCulled=false;const objectName=String(obj.name||'').toLowerCase();const materials=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of materials)if(material){const materialName=String(material.name||'').toLowerCase();const partName=objectName+' '+materialName;const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(partName);const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(partName);const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(partName);if(isTailLight){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=0.45;}else if(isHeadLight){material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);material.emissiveIntensity=0.25;}else if(isBodyPaint){material.color?.set(0xffffff);}material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}});
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';console.info('Peugeot 206 loaded',{meshCount,dimensions:dims.toArray()});
 },undefined,error=>{console.error('Peugeot 206 model failed to load',error);const warning=document.createElement('div');warning.textContent='بارگذاری پژو ۲۰۶ ناموفق بود؛ فایل مدل را بررسی کن.';warning.style.cssText='position:fixed;top:132px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';document.body.appendChild(warning);});
