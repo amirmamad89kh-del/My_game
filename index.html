@@ -297,6 +297,28 @@ new GLTFLoader().load('./peugeot-206(1).glb',gltf=>{
  model.position.y-=bounds.min.y;
  model.position.x-=(bounds.min.x+bounds.max.x)/2;
  model.position.z-=(bounds.min.z+bounds.max.z)/2;
+ // Cherry-red Peugeot paint; preserve glass, tires, lights and trim.
+ model.traverse(obj=>{
+  if(!obj.isMesh||!obj.material)return;
+  const meshName=(obj.name||'').toLowerCase();
+  const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+  const excluded=/glass|window|windshield|tire|tyre|rubber|wheel|rim|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic/.test(meshName);
+  obj.material=mats.map(material=>{
+   const matName=(material.name||'').toLowerCase();
+   const label=meshName+' '+matName;
+   if(/glass|window|windshield|tire|tyre|rubber|wheel|rim|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic/.test(label))return material;
+   const namedBody=/body|paint|carpaint|car_body|exterior|shell|door|hood|bonnet|fender|bumper| кузов/.test(label);
+   let coloredBody=false;
+   if(material.color&&material.color.isColor){const hsl={};material.color.getHSL(hsl);coloredBody=hsl.s>.22&&hsl.l>.16;}
+   if(!namedBody&&!coloredBody&&!excluded)return material;
+   if(!namedBody&&!coloredBody)return material;
+   const painted=material.clone();
+   painted.color.set(0x800020);
+   painted.metalness=Math.max(painted.metalness||0,.38);
+   painted.roughness=Math.min(painted.roughness||.7,.32);
+   return painted;
+  });
+ });
  proceduralCarParts.forEach(part=>part.visible=false);
  car.add(model);
 },undefined,error=>console.error('خطا در بارگذاری مدل پژو ۲۰۶:',error));
