@@ -305,28 +305,32 @@ const loadStatus=document.createElement('div');
  model.position.x-=(bounds.min.x+bounds.max.x)/2;
  model.position.z-=(bounds.min.z+bounds.max.z)/2;
  // Cherry-red metallic exterior paint; keep glass, wheels and trim unchanged.
-  let opaqueBodyMeshes=0;
+  let bodyMeshCount=0;
   model.traverse(obj=>{
    if(!obj.isMesh||!obj.material)return;
    obj.visible=true;
    const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+   const objectLabel=((obj.name||'')+' '+(obj.parent?.name||'')).toLowerCase();
    obj.material=mats.map(material=>{
-    const label=((obj.name||'')+' '+(material.name||'')).toLowerCase();
+    const label=(objectLabel+' '+(material.name||'')).toLowerCase();
     const isGlass=/glass|window|windshield/.test(label);
-    const isTrim=/tire|tyre|rubber|wheel|rim|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc/.test(label);
+    // Match "rim" as a complete material token; do not mistake "prim" for a wheel rim.
+    const isTrim=/tire|tyre|rubber|wheel|(^|[_\\s-])rim([_\\s-]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo/.test(label);
+    const isBody=/body|fender|hood|door|bumper|tailgate/.test(label);
     const painted=material.clone();
     painted.side=THREE.DoubleSide;
     painted.depthWrite=true;
     painted.alphaTest=0;
-    if(isGlass){painted.transparent=true;painted.opacity=.22;}
+    if(isGlass){painted.transparent=true;painted.opacity=.28;}
     else {
      painted.transparent=false;
      painted.opacity=1;
-     if(!isTrim){
-      opaqueBodyMeshes++;
+     if(isBody&&!isTrim){
+      bodyMeshCount++;
       if(painted.color&&painted.color.isColor)painted.color.set(0x800020);
-      painted.metalness=.42;
-      painted.roughness=.3;
+      if(painted.emissive&&painted.emissive.isColor)painted.emissive.set(0x100004);
+      painted.metalness=.28;
+      painted.roughness=.38;
      }
     }
     return painted;
@@ -335,9 +339,9 @@ const loadStatus=document.createElement('div');
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
   // Keep the known-good body if the imported GLB contains only glass/trim meshes.
-  if(opaqueBodyMeshes>0)proceduralCarParts.forEach(part=>car.remove(part));
-  else console.warn('GLB body mesh not detected; keeping fallback car body');
-  loadStatus.textContent='پژو ۲۰۶ بارگذاری شد';
+  if(bodyMeshCount>0)proceduralCarParts.forEach(part=>car.remove(part));
+  else {model.visible=false;console.warn('GLB body mesh not detected; keeping fallback car body');}
+  loadStatus.textContent=bodyMeshCount>0?'پژو ۲۰۶ بارگذاری شد':'مدل ۲۰۶ ناقص است؛ بدنه جایگزین نمایش داده می‌شود';
   setTimeout(()=>loadStatus.remove(),2200);
   console.info('Peugeot 206 loaded',modelUrl);
 },undefined,error=>{
