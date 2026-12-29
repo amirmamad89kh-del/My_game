@@ -281,7 +281,10 @@ const badge=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xc5cbd0,.24
 badge.position.set(0,.69,2.205);badge.scale.set(1,.72,.3);car.add(badge);
 const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 const proceduralCarParts=[...car.children];
-new GLTFLoader().load('./peugeot-206(1).glb',gltf=>{
+// Remove the placeholder car from the scene immediately; only the GLB is used.
+proceduralCarParts.forEach(part=>{part.visible=false;car.remove(part);});
+const modelUrl=new URL('./peugeot-206(1).glb',document.baseURI).href;
+new GLTFLoader().load(modelUrl,gltf=>{
  const model=gltf.scene;
  model.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(model);
@@ -311,8 +314,16 @@ new GLTFLoader().load('./peugeot-206(1).glb',gltf=>{
     return painted;
    });
   });
+  model.name='PEUGEOT_206_CHERRY';
   car.add(model);
-},undefined,error=>console.error('خطا در بارگذاری مدل پژو ۲۰۶:',error));
+  console.info('Peugeot 206 loaded',modelUrl);
+},undefined,error=>{
+ console.error('خطا در بارگذاری مدل پژو ۲۰۶:',error);
+ const warning=document.createElement('div');
+ warning.textContent='خطا در بارگذاری پژو ۲۰۶؛ فایل مدل پیدا نشد یا بارگذاری نشد.';
+ warning.style.cssText='position:fixed;top:12px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';
+ document.body.appendChild(warning);
+});
 car.position.set(0,0,0);
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
