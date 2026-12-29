@@ -368,13 +368,18 @@ function configureCarGlassAndInterior(model,kind,dims){
   const size=box.getSize(new THREE.Vector3());
   const center=box.getCenter(new THREE.Vector3());
   const spans=[size.x,size.y,size.z].sort((a,b)=>b-a);
-  const thinWindowSurface=spans[0]>.14*height&&spans[1]>.10*height&&spans[2]<spans[0]*.22&&center.y>minY+height*.30;
+  // Never classify exterior body panels around the wheels as glass.
+  // The old broad thin-surface rule made both front fenders transparent,
+  // exposing the inner material underneath them.
+  const partLabel=(objectName+' '+parentNames).toLowerCase();
+  const isExteriorPanel=/fender|mudguard|wheel.?arch|quarter.?panel|bumper|bonnet|hood|body.?panel|wing|گلگیر/.test(partLabel);
+  const thinWindowSurface=!isExteriorPanel&&spans[0]>.14*height&&spans[1]>.10*height&&spans[2]<spans[0]*.22&&center.y>minY+height*.48;
   // The rear hatch glass on this GLB is not consistently named. Detect its thin, upper rear panel separately.
   const rearHatchGlass=kind==='peugeot206'&&center.z < -dims.z*.22&&center.y>minY+height*.43&&spans[0]>dims.x*.38&&spans[1]>height*.12&&spans[2]<spans[0]*.34;
   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
   const next=materials.map(source=>{
    if(!source)return source;
-   const namedGlass=glassName.test(objectName+' '+parentNames+' '+String(source.name||''));
+   const namedGlass=glassName.test(objectName+' '+parentNames+' '+String(source.name||''))&&!isExteriorPanel;
    const isLampLens=/head.?light|headlamp|tail.?light|taillight|rear.?lamp|hatch_headlightglass/i.test(objectName+' '+String(source.name||''));
    if((namedGlass||thinWindowSurface||rearHatchGlass)&&!isLampLens){
     // Clone to avoid making the body transparent when a GLB shares materials.
