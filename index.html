@@ -87,6 +87,7 @@ document.addEventListener('click',__startAmirGame,true);
 <script type="module">
 let THREE;
 try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e2){document.querySelector('.startcard').innerHTML='<h1>خطا در بارگذاری</h1><p>اتصال اینترنت را بررسی و دوباره تلاش کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw e2}}
+const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
 const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,85,310);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
@@ -278,6 +279,26 @@ for(let i=0;i<4;i++)box(car,.62,.018,.025,0x777e84,0,.61,2.18-i*.045,.4,.45);
 const badge=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xc5cbd0,.24,.8));
 badge.position.set(0,.69,2.205);badge.scale.set(1,.72,.3);car.add(badge);
 const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
+const proceduralCarParts=[...car.children];
+new GLTFLoader().load('./peugeot-206(1).glb',gltf=>{
+ const model=gltf.scene;
+ model.updateMatrixWorld(true);
+ let bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3());
+ if(size.x>size.z) model.rotation.y=Math.PI/2;
+ model.updateMatrixWorld(true);
+ bounds.setFromObject(model);
+ const dims=bounds.getSize(new THREE.Vector3());
+ const scale=4.25/Math.max(dims.x,dims.z);
+ model.scale.setScalar(scale);
+ model.updateMatrixWorld(true);
+ bounds.setFromObject(model);
+ model.position.y-=bounds.min.y;
+ model.position.x-=(bounds.min.x+bounds.max.x)/2;
+ model.position.z-=(bounds.min.z+bounds.max.z)/2;
+ proceduralCarParts.forEach(part=>part.visible=false);
+ car.add(model);
+},undefined,error=>console.error('خطا در بارگذاری مدل پژو ۲۰۶:',error));
 car.position.set(0,0,0);
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
