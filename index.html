@@ -301,6 +301,7 @@ const loadStatus=document.createElement('div');
  model.position.y-=bounds.min.y;
  model.position.x-=(bounds.min.x+bounds.max.x)/2;
  model.position.z-=(bounds.min.z+bounds.max.z)/2;
+ const finalDims=bounds.getSize(new THREE.Vector3());
  // Force a reliable visible render: exported GLB textures/materials can be nearly black.
   // Unlit materials avoid lighting, texture-alpha and damaged-material issues.
   let bodyMeshCount=0,solidMeshCount=0,hiddenHelperCount=0;
