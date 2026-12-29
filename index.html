@@ -87,7 +87,13 @@ button:active{filter:brightness(1.35)}
 <script type="module">
 let THREE;
 try{THREE=await import('three')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e2){document.querySelector('.startcard').innerHTML='<h1>خطا در بارگذاری</h1><p>اتصال اینترنت را بررسی و دوباره تلاش کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw e2}}
-const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+let GLTFLoader;
+try{({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
+catch(loaderError){try{({GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
+catch(loaderFallbackError){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>کتابخانهٔ ماشین سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw loaderFallbackError;}}
+document.querySelector('#loading-copy').textContent='در حال آماده‌سازی موتور بازی…';
+document.querySelector('#loading-fill').style.width='5%';
+document.querySelector('#loading-percent').textContent='۵٪';
 const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,85,310);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
