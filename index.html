@@ -904,13 +904,13 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   if(speed>1)heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
   const distance=direction*speed/3.6*dt*2.15*(1+upgrades.tires*.015);
   car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
-  car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
+  car.rotation.y=heading;car.rotation.z=0; // Steering must turn the front wheels, never roll/tilt the whole car.
   if(selectedCar==='peugeot206'&&peugeot206Wheels.length){
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
    for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
     // Front wheels steer around their vertical axis; rear wheels only roll.
-    const steeringAngle=-steeringVisual*.48;
-    for(const wheel of peugeot206FrontWheels)wheel.rotation.y=steeringAngle;
+    const steeringAngle=-steeringVisual*.62;
+    for(const wheel of peugeot206FrontWheels){wheel.rotation.set(0,steeringAngle,0);wheel.updateMatrix();}
   }
   // Keep the shadow camera centered on the moving car.
   
