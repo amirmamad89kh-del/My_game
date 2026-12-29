@@ -301,47 +301,31 @@ const loadStatus=document.createElement('div');
  model.position.y-=bounds.min.y;
  model.position.x-=(bounds.min.x+bounds.max.x)/2;
  model.position.z-=(bounds.min.z+bounds.max.z)/2;
- // Repair GLB rendering: hide exported helper wireframe objects, keep solid car surfaces.
+ // Force a reliable visible render: exported GLB textures/materials can be nearly black.
+  // Unlit materials avoid lighting, texture-alpha and damaged-material issues.
   let bodyMeshCount=0,solidMeshCount=0,hiddenHelperCount=0;
   model.traverse(obj=>{
-   if(obj.isLine||obj.isLineSegments||obj.isPoints){
-    obj.visible=false;hiddenHelperCount++;return;
-   }
+   if(obj.isLine||obj.isLineSegments||obj.isPoints){obj.visible=false;hiddenHelperCount++;return;}
    if(!obj.isMesh)return;
    obj.visible=true;
    obj.frustumCulled=false;
-   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
-   const objectLabel=((obj.name||'')+' '+(obj.parent?.name||'')).toLowerCase();
-   obj.material=mats.map(material=>{
-    const materialName=(material.name||'').toLowerCase();
-    const label=objectLabel+' '+materialName;
-    const isGlass=/glass|window|windshield/.test(label);
-    const isTrim=/tire|tyre|rubber|wheel|(^|[^a-z])rim([^a-z]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo/.test(label);
-    const isBody=/body__prim|body|fender|hood|door|bumper|tailgate/.test(label)&&!isTrim;
-    const painted=material.clone();
-    painted.side=THREE.DoubleSide;
-    painted.transparent=false;
-    painted.opacity=1;
-    painted.alphaTest=0;
-    painted.depthWrite=true;
-    painted.wireframe=false;
-    if(isGlass){
-     painted.transparent=true;
-     painted.opacity=.30;
-     painted.depthWrite=false;
-    }else if(isBody){
-     bodyMeshCount++;
-     if(painted.color?.isColor)painted.color.setHex(0x800020);
-     if(painted.emissive?.isColor)painted.emissive.setHex(0x100004);
-     painted.metalness=.28;
-     painted.roughness=.38;
-     obj.renderOrder=2;
-    }
-    return painted;
-   });
+   if(obj.geometry){
+    obj.geometry.computeBoundingBox?.();
+    obj.geometry.computeBoundingSphere?.();
+    if(obj.geometry.attributes?.position && (!obj.geometry.attributes.normal || obj.geometry.attributes.normal.count!==obj.geometry.attributes.position.count)) obj.geometry.computeVertexNormals?.();
+   }
+   const materialNames=(Array.isArray(obj.material)?obj.material:[obj.material]).map(m=>m?.name||'').join(' ').toLowerCase();
+   const label=((obj.name||'')+' '+(obj.parent?.name||'')+' '+materialNames).toLowerCase();
+   const isGlass=/glass|window|windshield/.test(label);
+   const isTrim=/tire|tyre|rubber|wheel|(^|[^a-z])rim([^a-z]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo/.test(label);
+   const isBody=/body|fender|hood|door|bumper|tailgate|hatch/.test(label)&&!isTrim;
+   if(isBody)bodyMeshCount++;
+   const color=isGlass?0x78b8d0:(isBody?0x800020:0x252a30);
+   obj.material=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:isGlass,opacity:isGlass?.48:1,depthWrite:!isGlass,toneMapped:false});
+   obj.renderOrder=isGlass?3:2;
    solidMeshCount++;
   });
-  console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount});
+  console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount,dims:dims.toArray(),scale});
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
   if(bodyMeshCount===0 || solidMeshCount===0){
