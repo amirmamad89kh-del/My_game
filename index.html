@@ -409,7 +409,6 @@ const loadStatus=document.createElement('div');
  finishWithFallback(error?.message||'GLB load failed');
 });
 // Preserve the original procedural blue coupe as a separate selectable car.
-const classicBlueModel=new THREE.Group();classicBlueModel.name='DISABLED_LEGACY_BLUE_CAR';classicBlueModel.visible=false;car.add(classicBlueModel);
 // Load the GT race car as its own selectable model.
 const gtrModelUrl='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/gt-race-car.glb';
 new GLTFLoader().load(gtrModelUrl,gltf=>{
@@ -519,7 +518,6 @@ const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=
  camaroModel.visible=kind==='camaro'&&gtrReady;
  blueCustomModel.visible=kind==='bluecustom'&&blueCustomReady;
  peugeot206Model.visible=kind==='peugeot206'&&peugeot206Ready;
- classicBlueModel.visible=false;
  const choices={purple:'purple-car',camaro:'camaro-car',bluecustom:'blue-custom-car',peugeot206:'peugeot-206-car'};
  Object.values(choices).forEach(id=>document.getElementById(id)?.classList.remove('active'));
  document.getElementById(choices[kind])?.classList.add('active');
