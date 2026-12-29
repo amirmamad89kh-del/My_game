@@ -99,7 +99,7 @@ const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,85,310);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
 const sun=new THREE.DirectionalLight(0xffe1b4,2.25);sun.position.set(-45,85,35);sun.castShadow=false;scene.add(sun);
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -425,7 +425,7 @@ new GLTFLoader().load(gtrModelUrl,gltf=>{
   obj.visible=true;
   obj.frustumCulled=false;
   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
-  for(const material of materials)if(material){material.side=THREE.DoubleSide;material.needsUpdate=true;}
+  for(const material of materials)if(material){material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}
  });
  if(meshCount===0){console.error('Lamborghini GLB contains no visible meshes');return;}
  camaroModel.clear();
@@ -468,7 +468,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
   obj.visible=true;
   obj.frustumCulled=false;
   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
-  for(const material of materials)if(material){material.side=THREE.DoubleSide;material.needsUpdate=true;}
+  for(const material of materials)if(material){material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}
  });
  if(meshCount===0){console.error('Blue Custom GLB contains no meshes');return;}
  blueCustomModel.add(model);
@@ -587,6 +587,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  renderer.render(scene,camera)
 }
 animate();
-function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))}
+function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
 </script></body></html>
