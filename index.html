@@ -421,9 +421,9 @@ function configureCarGlassAndInterior(model,kind,dims){
 purpleModel=car;
 car.visible=true;
 const loadingFill=document.querySelector('#loading-fill'),loadingPercent=document.querySelector('#loading-percent');
-if(loadingFill)loadingFill.style.width='100%';
-if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
-document.querySelector('#loading-copy').textContent='بازی آماده است';
+if(loadingFill)loadingFill.style.width='15%';
+if(loadingPercent)loadingPercent.textContent='۱۵٪';
+document.querySelector('#loading-copy').textContent='در حال آماده‌سازی گاراژ، شهر و کنترل‌ها…';
 // Preserve the original procedural blue coupe as a separate selectable car.
 // Load the GT race car as its own selectable model.
 const gtrModelUrl='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/gt-race-car.glb';
@@ -876,6 +876,9 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 }
 car.visible=true;
 purpleModel=car;
+if(loadingFill)loadingFill.style.width='100%';
+if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
+document.querySelector('#loading-copy').textContent='بازی آماده است';
 window.__amirActivateGame();
 animate();
 function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))}
