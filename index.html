@@ -279,7 +279,7 @@ badge.position.set(0,.69,2.205);badge.scale.set(1,.72,.3);car.add(badge);
 const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 const proceduralCarParts=[...car.children];
 // Keep the built-in car visible until the GLB model has loaded successfully.
-const modelUrl=new URL('./peugeot-206(1).glb?v=506875f394873b85335e4509dd21a3d16ddbd3ce',document.baseURI).href;
+const modelUrl='https://cdn.mint.gg/owned-artifacts/925ca97df63c57783b5a6fa5c456f2c91a097e42342f5af345553e3425cda555';
 const loadStatus=document.createElement('div');
  loadStatus.id='peugeot-load-status';
  loadStatus.textContent='در حال بارگذاری پژو ۲۰۶…';
@@ -315,24 +315,18 @@ const loadStatus=document.createElement('div');
     obj.geometry.computeBoundingSphere?.();
     if(obj.geometry.attributes?.position && (!obj.geometry.attributes.normal || obj.geometry.attributes.normal.count!==obj.geometry.attributes.position.count)) obj.geometry.computeVertexNormals?.();
    }
-   const materialNames=(Array.isArray(obj.material)?obj.material:[obj.material]).map(m=>m?.name||'').join(' ').toLowerCase();
-   const label=((obj.name||'')+' '+(obj.parent?.name||'')+' '+materialNames).toLowerCase();
-   const isGlass=/glass|window|windshield|windscreen|glazing|backlight|rear.?screen|quarter.?light|rear.?window|back.?window|rear.?glass|trunk.?glass|boot.?glass|heckscheibe|scheibe/.test(label);
-   const isTrim=/tire|tyre|rubber|wheel|(^|[^a-z])rim([^a-z]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo|wiper|exhaust/.test(label);
-   const isBody=/body|fender|hood|door|bumper|tailgate|hatch|side.?panel|quarter.?panel|kotfl|tuer|tur|car.?paint|exterior|shell/.test(label)&&!isTrim;
-   if(isBody)bodyMeshCount++;
-   // Unnamed exterior panels, including the passenger door, must not become black.
-   const color=isGlass?0x78b8d0:(isTrim?0x252a30:0x800020);
-   obj.material=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:isGlass,opacity:isGlass?.48:1,depthWrite:!isGlass,toneMapped:false});
-   obj.renderOrder=isGlass?3:2;
+   // Preserve the JDM model's embedded material and three textures.
+   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+   for(const material of mats){if(material){material.side=THREE.DoubleSide;material.needsUpdate=true;}}
+   bodyMeshCount++;
    solidMeshCount++;
   });
-  console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount,dims:dims.toArray(),scale});
+  console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount,dims:dims.toArray(),scale,modelUrl});
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
   // Use the mirrors already included in the original Peugeot 206 model.
   window.__amirInteriorCamera={position:[0,Math.max(1.05,finalDims.y*.68),-finalDims.z*.12],target:[0,Math.max(.95,finalDims.y*.61),finalDims.z*.42]};
-  if(bodyMeshCount===0 || solidMeshCount===0){
+  if(solidMeshCount===0){
    model.visible=false;
    document.querySelector('#loading-copy').textContent='مدل پژو ۲۰۶ ناقص بارگذاری شد؛ بازی اجرا نشد.';
    document.querySelector('#startscreen').classList.add('error');
