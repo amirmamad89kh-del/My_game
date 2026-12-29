@@ -546,6 +546,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
 });
 // Fifth selectable car: Peugeot 206 GLB.
 const peugeot206Model=new THREE.Group();peugeot206Model.name='PEUGEOT_206';peugeot206Model.visible=false;car.add(peugeot206Model);
+const peugeot206Wheels=[];
 const peugeot206Url='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb';
 new GLTFLoader().load(peugeot206Url,gltf=>{
  const model=gltf.scene;model.updateMatrixWorld(true);
@@ -554,10 +555,59 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  model.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(model);const dims=bounds.getSize(new THREE.Vector3());
  model.scale.setScalar(4.65/Math.max(dims.x,dims.z));model.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(model);
  model.position.y-=bounds.min.y;model.position.x-=(bounds.min.x+bounds.max.x)/2;model.position.z-=(bounds.min.z+bounds.max.z)/2;
- let meshCount=0;model.traverse(obj=>{if(!obj.isMesh)return;meshCount++;obj.visible=true;obj.frustumCulled=false;const objectName=String(obj.name||'').toLowerCase();const materials=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of materials)if(material){const materialName=String(material.name||'').toLowerCase();const partName=objectName+' '+materialName;const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(partName);const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(partName);const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(partName);if(isTailLight){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=0.45;}else if(isHeadLight){material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);material.emissiveIntensity=0.25;}else if(isBodyPaint){material.color?.set(0xffffff);}material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}});
+ model.updateMatrixWorld(true);
+ const finalBounds=new THREE.Box3().setFromObject(model),finalDims=finalBounds.getSize(new THREE.Vector3());
+ const minY=finalBounds.min.y,minZ=finalBounds.min.z;
+ const wheelCandidates=[];let meshCount=0;
+ model.traverse(obj=>{
+  if(!obj.isMesh)return;
+  meshCount++;obj.visible=true;obj.frustumCulled=false;
+  const objectName=String(obj.name||'').toLowerCase();
+  const box=new THREE.Box3().setFromObject(obj),sz=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+  const names=mats.map(m=>m?.name||'').join(' ').toLowerCase();
+  const label=objectName+' '+names;
+  const wheelName=/wheel|tire|tyre|rim|hub|چرخ|لاستیک|رینگ/.test(label);
+  const wheelShape=sz.x<Math.max(sz.y,sz.z)*.78&&sz.y/Math.max(.001,sz.z)>.52&&sz.y/Math.max(.001,sz.z)<1.85;
+  const wheelPosition=Math.abs(center.x)>finalDims.x*.22&&center.y>minY+finalDims.y*.10&&center.y<minY+finalDims.y*.52&&Math.abs(center.z)>finalDims.z*.19;
+  const isWheel=wheelName||(wheelShape&&wheelPosition);
+  if(isWheel)wheelCandidates.push({obj,center,radius:Math.max(sz.y,sz.z),label});
+  const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(label);
+  const rearPosition=center.z<minZ+finalDims.z*.24&&center.y>minY+finalDims.y*.25&&center.y<minY+finalDims.y*.78&&Math.abs(center.x)>finalDims.x*.20;
+  const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(label);
+  const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
+  for(const material of mats){
+   if(!material)continue;
+   if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
+   else if(isHeadLight){material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);material.emissiveIntensity=.25;}
+   else if(isWheel){const rim=/rim|hub|alloy|رینگ/.test(label);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.38:.94;material.metalness=rim?.55:.01;}
+   else if(isBodyPaint)material.color?.set(0xffffff);
+   material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();
+   for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;
+   material.needsUpdate=true;
+  }
+ });
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
- configureCarGlassAndInterior(model,'peugeot206',dims);peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';document.getElementById('car-load-notice')?.remove();console.info('Peugeot 206 loaded',{meshCount,dimensions:dims.toArray()});
-},undefined,error=>{console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;let warning=document.getElementById('car-load-notice');if(!warning){warning=document.createElement('div');warning.id='car-load-notice';warning.style.cssText='position:fixed;top:52px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';document.body.appendChild(warning);}warning.textContent='بارگذاری پژو ۲۰۶ ناموفق شد؛ اتصال اینترنت یا فایل مدل مشکل دارد.';});
+ peugeot206Wheels.length=0;
+ for(const item of wheelCandidates){
+  const isRim=/rim|hub|alloy|رینگ/.test(item.label);
+  if(!isRim){
+   const hasSeparateRim=wheelCandidates.some(other=>other!==item&&/rim|hub|alloy|رینگ/.test(other.label)&&other.center.distanceTo(item.center)<.38);
+   if(!hasSeparateRim){const mats=Array.isArray(item.obj.material)?item.obj.material:[item.obj.material];for(const material of mats)if(material){material.color?.set(0x111111);material.roughness=.94;material.metalness=.01;material.needsUpdate=true;}}
+  }
+  peugeot206Wheels.push(item.obj);
+ }
+ configureCarGlassAndInterior(model,'peugeot206',finalDims);
+ window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.205,Math.max(.82,finalDims.y*.57),-finalDims.z*.105],target:[-finalDims.x*.205,Math.max(.76,finalDims.y*.53),finalDims.z*.50]};
+ peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
+ document.getElementById('car-load-notice')?.remove();
+ console.info('Peugeot 206 loaded',{meshCount,wheelCandidates:wheelCandidates.length,dimensions:finalDims.toArray()});
+},undefined,error=>{
+ console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;
+ let warning=document.getElementById('car-load-notice');
+ if(!warning){warning=document.createElement('div');warning.id='car-load-notice';warning.style.cssText='position:fixed;top:52px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';document.body.appendChild(warning);}
+ warning.textContent='بارگذاری پژو ۲۰۶ ناموفق شد؛ اتصال اینترنت یا فایل مدل مشکل دارد.';
+});
 car.position.set(0,0,0);
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
@@ -654,6 +704,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   const distance=direction*speed/3.6*dt*2.15*(1+upgrades.tires*.015);
   car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
   car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
+  if(selectedCar==='peugeot206'&&peugeot206Wheels.length){
+   const wheelSpin=direction*(speed/3.6)*dt*2.9;
+   for(const wheel of peugeot206Wheels)wheel.rotation.x+=wheelSpin;
+  }
   // Keep the shadow camera centered on the moving car.
   
   score+=speed*dt*.04;document.querySelector('#nitro').classList.toggle('active',nitroActive);speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');const lower=[0,60,90,120,190][Math.max(0,autoGear-1)];
