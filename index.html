@@ -645,13 +645,9 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  model.traverse(obj=>{
   if(!obj.isMesh)return;
   meshCount++;obj.visible=true;obj.frustumCulled=false;
-  if(!obj.isSkinnedMesh){
-   try{
-    const dense=subdivideGeometry4(obj.geometry);
-    if(dense){obj.geometry.dispose();obj.geometry=dense.geometry;subdivisionStats.meshes++;subdivisionStats.trianglesBefore+=dense.before;subdivisionStats.trianglesAfter+=dense.after;}
-    else subdivisionStats.skipped++;
-   }catch(err){subdivisionStats.skipped++;console.warn('4x subdivision skipped:',obj.name,err);}
-  }else subdivisionStats.skipped++;
+  // Keep the original GLB geometry on mobile. Fourfold subdivision
+  // multiplies memory and CPU cost without adding real surface detail.
+  subdivisionStats.skipped++;
   const objectName=String(obj.name||'').toLowerCase();
   const box=new THREE.Box3().setFromObject(obj),sz=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
