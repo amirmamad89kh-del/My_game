@@ -95,8 +95,8 @@ document.querySelector('#loading-copy').textContent='در حال آماده‌س
 document.querySelector('#loading-fill').style.width='5%';
 document.querySelector('#loading-percent').textContent='۵٪';
 const root=document.querySelector('#game'),scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,85,310);
-const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
+scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,180,1800);
+const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
@@ -126,32 +126,42 @@ const garageFloor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshSt
 const garageWallMat=new THREE.MeshStandardMaterial({color:0x171c23,roughness:.88});function garageWall(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),garageWallMat);m.position.set(x,y,z);garageGroup.add(m)}garageWall(90,16,1,0,8,-17);garageWall(1,16,36,-22,8,0);garageWall(1,16,36,22,8,0);
 const garageCeiling=new THREE.Mesh(new THREE.PlaneGeometry(44,36),new THREE.MeshStandardMaterial({color:0x252a31,roughness:.9}));garageCeiling.rotation.x=Math.PI/2;garageCeiling.position.y=15;garageGroup.add(garageCeiling);
 const garageLightMat=new THREE.MeshBasicMaterial({color:0xd9edff});for(const x of [-12,-4,4,12]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.32,.08,10),garageLightMat);strip.position.set(x,14.88,-1);garageGroup.add(strip);const light=new THREE.PointLight(0xc9e5ff,85,32,2);light.position.set(x,13.8,0);garageGroup.add(light)}for(const x of [-19,19]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.35,13,.35),new THREE.MeshStandardMaterial({color:0x555d66,metalness:.55,roughness:.38}));pillar.position.set(x,6.5,-8);garageGroup.add(pillar)}const garageLineMat=new THREE.MeshBasicMaterial({color:0xb12b5d});for(const x of [-5.5,5.5]){const line=new THREE.Mesh(new THREE.BoxGeometry(.09,.025,23),garageLineMat);line.position.set(x,-.095,-1);garageGroup.add(line)}
-const ROAD=15,STEP=54,HALF=7;
-function roadPlane(w,d,x,z,material=asphalt,y=-.075){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;city.add(m);return m}
-// A real connected street grid: north-south roads, east-west roads and open junctions.
-for(let k=-6;k<=6;k++){const p=k*STEP;roadPlane(ROAD,720,p,0,asphalt,-.075);roadPlane(720,ROAD,0,p,asphalt,-.071)}
-// Dashed lane markings along every street.
-for(let k=-6;k<=6;k++){const p=k*STEP;for(let q=-6;q<6;q++){const z=q*STEP+STEP/2,x=q*STEP+STEP/2;for(const side of [-1,1]){const v=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,5.5),lineMat);v.position.set(p,.012,z);city.add(v);const h=new THREE.Mesh(new THREE.BoxGeometry(5.5,.035,.16),lineMat);h.position.set(x,.012,p);city.add(h)}}}
-// Sidewalk strips along both sides of each road.
-for(let k=-6;k<=6;k++){const p=k*STEP;for(const side of [-1,1]){roadPlane(2.2,720,p+side*(HALF+1.1),0,sidewalkMat,-.035);roadPlane(720,2.2,0,p+side*(HALF+1.1),sidewalkMat,-.035)}}
-// Buildings fill the blocks between streets, leaving intersections and alley entrances clear.
-const buildingColors=[0x9b9b91,0x777f88,0xb0a18d,0x596b79,0xc0b5a2,0x74746f];
-for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++){
- const cx=ix*STEP+STEP/2,cz=iz*STEP+STEP/2;
- const count=1+(Math.abs(ix*7+iz*11)%2);
- for(let j=0;j<count;j++){
-  const w=10+((ix*13+iz*3+j*7)%7+7)%7,h=9+((ix*5+iz*17+j*9)%27+27)%27,d=11+((ix*3+iz*5+j*11)%9+9)%9;
-  const ox=(j===0?-10:j===1?10:0),oz=(j===2?10:0);
-  const x=cx+ox,z=cz+oz;
-  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(buildingColors[Math.abs(ix*3+iz*5+j)%buildingColors.length],.88));b.position.set(x,h/2-.05,z);b.castShadow=true;b.receiveShadow=true;city.add(b);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.35,d*.82),mat(0x454b50));roof.position.set(x,h+.12,z);roof.castShadow=true;city.add(roof);
-  // Window bands on street-facing walls.
-  const winMat=new THREE.MeshStandardMaterial({color:0x8db6c6,roughness:.45,metalness:.08,emissive:0x101d22});
-  const win=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.62,.07),winMat);win.position.set(x,h*.58,z+d/2+.045);city.add(win)
+// Load the uploaded downtown environment as the active driving map.
+const cityMapUrl='./3d-city-downtown-9-high.glb';
+let cityMapReady=false;
+new GLTFLoader().load(cityMapUrl,gltf=>{
+ const cityMap=gltf.scene;
+ cityMap.name='ACTIVE_DOWNTOWN_CITY_MAP';
+ cityMap.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(cityMap);
+ const dims=bounds.getSize(new THREE.Vector3());
+ const center=bounds.getCenter(new THREE.Vector3());
+ const horizontal=Math.max(dims.x,dims.z);
+ if(!Number.isFinite(horizontal)||horizontal<1){
+  console.error('City map has invalid dimensions',dims);
+  return;
  }
- // Tree-lined sidewalks in a regular but varied pattern.
- if((ix+iz)%2===0){const side=ix%2?1:-1;const tx=cx+side*(HALF+4.4),tz=cz+((ix+iz)%2)*7;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,2.4,10),mat(0x60452f));trunk.position.set(tx,1.2,tz);trunk.castShadow=true;city.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),mat(0x315e3d));crown.position.set(tx,3,tz);crown.castShadow=true;city.add(crown)}
-}
+ // Fit the complete environment into a large drivable area while preserving proportions.
+ const mapScale=1000/horizontal;
+ cityMap.scale.setScalar(mapScale);
+ cityMap.position.set(-center.x*mapScale,-bounds.min.y*mapScale,-center.z*mapScale);
+ cityMap.traverse(obj=>{
+  if(obj.isMesh){
+   obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=false;
+   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+   for(const material of mats)if(material){material.side=THREE.DoubleSide;material.needsUpdate=true;}
+  }
+ });
+ city.add(cityMap);
+ cityMapReady=true;
+ console.info('Downtown map loaded',{dimensions:dims.toArray(),scale:mapScale});
+},undefined,error=>{
+ console.error('Downtown map failed to load',error);
+ const warning=document.createElement('div');
+ warning.style.cssText='position:fixed;top:52px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';
+ warning.textContent='بارگذاری مپ شهر ناموفق شد؛ فایل 3d-city-downtown-9-high.glb را بررسی کن.';
+ document.body.appendChild(warning);
+});
 // Planar reflections removed on mobile to prevent road shimmer and reduce GPU load.
 // Sculpted compact-hatch body: lofted cross-sections create curved shoulders,
  // tapered nose, rounded rear and a sloped cabin instead of box primitives.
