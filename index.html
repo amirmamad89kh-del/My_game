@@ -790,7 +790,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    if(/_(FR|FL)$/.test(wheelAssembly.name))peugeot206FrontWheels.push(steerPivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
- window.__amirInteriorCameras.peugeot206={position:[finalDims.x*.37,Math.max(.98,finalDims.y*.70),-finalDims.z*.015],target:[finalDims.x*.37,Math.max(.92,finalDims.y*.68),finalDims.z*.68]};
+ window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.30,Math.max(.82,finalDims.y*.56),-finalDims.z*.02],target:[-finalDims.x*.30,Math.max(.78,finalDims.y*.54),finalDims.z*.68]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
@@ -929,11 +929,13 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
  }else if(cameraMode==='interior'){
   const cabin=(window.__amirInteriorCameras&&window.__amirInteriorCameras[selectedCar])||(window.__amirInteriorCamera)||{position:[-.28,1.2,-.35],target:[-.28,1.1,1.8]};
+  const cabinPosition=new THREE.Vector3(...cabin.position);
   const cabinTarget=new THREE.Vector3(...cabin.target);
-  const cabinOffset=new THREE.Vector3(...cabin.position).sub(cabinTarget);
-  if(interiorDrag){cabinOffset.applyAxisAngle(new THREE.Vector3(0,1,0),orbitYaw);cabinOffset.applyAxisAngle(new THREE.Vector3(1,0,0),orbitPitch);}
-  desiredCam.copy(car.localToWorld(cabinTarget.clone().add(cabinOffset)));
-  lookTarget.copy(car.localToWorld(cabinTarget));
+  const cabinLook=cabinTarget.clone().sub(cabinPosition);
+  // Keep the driver's eye point fixed inside the cabin; dragging rotates only the view direction.
+  if(interiorDrag){cabinLook.applyAxisAngle(new THREE.Vector3(0,1,0),orbitYaw);cabinLook.applyAxisAngle(new THREE.Vector3(1,0,0),orbitPitch);}
+  desiredCam.copy(car.localToWorld(cabinPosition));
+  lookTarget.copy(car.localToWorld(cabinPosition.clone().add(cabinLook)));
  }else{
   const cp=Math.cos(orbitPitch),sp=Math.sin(orbitPitch);
   desiredCam.set(car.position.x+Math.sin(orbitYaw)*cp*orbitDistance,
