@@ -788,7 +788,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    pivot.position.copy(model.worldToLocal(wheelCenter.clone()));
    model.add(pivot);
    for(const mesh of wheelMeshes)pivot.attach(mesh);
-   peugeot206Wheels.push(pivot);
+   peugeot206Wheels.push(pivot);if(/_(FR|FL)$/.test(wheelAssembly.name))peugeot206FrontWheels.push(pivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
  window.__amirInteriorCameras.peugeot206={position:[finalDims.x*.285,Math.max(.88,finalDims.y*.61),-finalDims.z*.015],target:[finalDims.x*.285,Math.max(.82,finalDims.y*.59),finalDims.z*.68]};
