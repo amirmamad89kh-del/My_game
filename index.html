@@ -357,15 +357,16 @@ function configureCarGlassAndInterior(model,kind,dims){
   if(!obj.isMesh)return;
   obj.frustumCulled=false;
   const objectName=String(obj.name||'');
+  let parentNames='';for(let p=obj.parent;p;p=p.parent)parentNames+=' '+String(p.name||'');
   const box=new THREE.Box3().setFromObject(obj);
   const size=box.getSize(new THREE.Vector3());
   const center=box.getCenter(new THREE.Vector3());
   const spans=[size.x,size.y,size.z].sort((a,b)=>b-a);
-  const thinWindowSurface=spans[0]>.18*height&&spans[1]>.13*height&&spans[2]<spans[0]*.13&&center.y>minY+height*.36;
+  const thinWindowSurface=spans[0]>.14*height&&spans[1]>.10*height&&spans[2]<spans[0]*.22&&center.y>minY+height*.30;
   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
   const next=materials.map(source=>{
    if(!source)return source;
-   const namedGlass=glassName.test(objectName+' '+String(source.name||''));
+   const namedGlass=glassName.test(objectName+' '+parentNames+' '+String(source.name||''));
    const isLampLens=/head.?light|headlamp|tail.?light|taillight|rear.?lamp|hatch_headlightglass/i.test(objectName+' '+String(source.name||''));
    if((namedGlass||thinWindowSurface)&&!isLampLens){
     // Clone to avoid making the body transparent when a GLB shares materials.
@@ -391,6 +392,7 @@ function configureCarGlassAndInterior(model,kind,dims){
   });
   obj.material=Array.isArray(obj.material)?next:next[0];
  });
+ console.info('Car glass pass',{kind,glassMeshes:model.children.filter(o=>o.isMesh&&glassName.test(String(o.name||''))).length});
 }
 const modelUrl='https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa';
 const loadStatus=document.createElement('div');
