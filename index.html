@@ -572,10 +572,63 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  model.updateMatrixWorld(true);
  const finalBounds=new THREE.Box3().setFromObject(model),finalDims=finalBounds.getSize(new THREE.Vector3());
  const minY=finalBounds.min.y,minZ=finalBounds.min.z;
+ // 4x polygon-density pass: split every source triangle into four
+ // using edge midpoints. Preserve each mesh's attributes and material groups.
+ let subdivisionStats={meshes:0,trianglesBefore:0,trianglesAfter:0,skipped:0};
+ function subdivideGeometry4(source){
+  if(!source||!source.attributes?.position||source.morphAttributes&&Object.keys(source.morphAttributes).length)return null;
+  const src=source.index?source.toNonIndexed():source;
+  const pos=src.attributes.position,vertexCount=pos.count,triCount=Math.floor(vertexCount/3);
+  if(!triCount)return null;
+  const attrs=Object.entries(src.attributes);
+  const out={};
+  for(const [name,a] of attrs)out[name]=[];
+  const groupFor=[];
+  for(let t=0;t<triCount;t++){
+   const first=t*3;
+   let matIndex=0;
+   for(const g of src.groups||[]){if(first>=g.start&&first<g.start+g.count){matIndex=g.materialIndex||0;break;}}
+   groupFor.push(matIndex);
+   const ids=[first,first+1,first+2];
+   const vals={};
+   for(const [name,a] of attrs){
+    const read=i=>Array.from({length:a.itemSize},(_,k)=>a.getComponent(i,k));
+    const A=read(ids[0]),B=read(ids[1]),C=read(ids[2]);
+    const mid=(X,Y)=>(X.map((v,k)=>(v+Y[k])*.5));
+    const AB=mid(A,B),BC=mid(B,C),CA=mid(C,A);
+    vals[name]=[A,AB,CA,AB,B,BC,CA,BC,C,AB,BC,CA];
+   }
+   for(const [name] of attrs)out[name].push(...vals[name].flat());
+  }
+  const result=new THREE.BufferGeometry();
+  for(const [name,a] of attrs){
+   const arr=new Float32Array(out[name]);
+   result.setAttribute(name,new THREE.BufferAttribute(arr,a.itemSize,false));
+  }
+  let active=null,start=0,count=0;
+  for(let t=0;t<triCount;t++){
+   const m=groupFor[t];
+   if(active===null){active=m;start=t*12;count=12;}
+   else if(m===active)count+=12;
+   else{result.addGroup(start,count,active);active=m;start=t*12;count=12;}
+  }
+  if(active!==null)result.addGroup(start,count,active);
+  const normal=result.attributes.normal;
+  if(normal)for(let i=0;i<normal.count;i++){const n=new THREE.Vector3(normal.getX(i),normal.getY(i),normal.getZ(i)).normalize();normal.setXYZ(i,n.x,n.y,n.z);}
+  result.computeBoundingBox();result.computeBoundingSphere();
+  return {geometry:result,before:triCount,after:triCount*4};
+ }
  const wheelCandidates=[];let meshCount=0;
  model.traverse(obj=>{
   if(!obj.isMesh)return;
   meshCount++;obj.visible=true;obj.frustumCulled=false;
+  if(!obj.isSkinnedMesh){
+   try{
+    const dense=subdivideGeometry4(obj.geometry);
+    if(dense){obj.geometry.dispose();obj.geometry=dense.geometry;subdivisionStats.meshes++;subdivisionStats.trianglesBefore+=dense.before;subdivisionStats.trianglesAfter+=dense.after;}
+    else subdivisionStats.skipped++;
+   }catch(err){subdivisionStats.skipped++;console.warn('4x subdivision skipped:',obj.name,err);}
+  }else subdivisionStats.skipped++;
   const objectName=String(obj.name||'').toLowerCase();
   const box=new THREE.Box3().setFromObject(obj),sz=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
@@ -647,7 +700,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.205,Math.max(.82,finalDims.y*.57),-finalDims.z*.105],target:[-finalDims.x*.205,Math.max(.76,finalDims.y*.53),finalDims.z*.50]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
- console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray()});
+ console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
 },undefined,error=>{
  console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;
  let warning=document.getElementById('car-load-notice');
