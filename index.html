@@ -496,7 +496,7 @@ const loadStatus=document.createElement('div');
   setTimeout(()=>loadStatus.remove(),1800);
   console.info('Drag Racing Muscle Car loaded',modelUrl);
 },event=>{
- if(event&&event.total>0)showLoadProgress(event.loaded/event.total*100);
+ if(event&&event.total>0){showLoadProgress(event.loaded/event.total*100);if(loadProgress>=99)finishWithFallback('model downloaded; entering game while 3D parsing continues');}
  else showLoadProgress(Math.min(94,loadProgress+2));
 },error=>{
  console.error('خطا در بارگذاری مدل ماشین درگ بنفش:',error);
