@@ -322,6 +322,27 @@ box(camaroModel,1.78,.16,.22,camDark,0,.51,2.13,.42,.25);
 box(camaroModel,1.82,.15,.22,camDark,0,.52,-2.13,.42,.25);
 box(camaroModel,1.35,.09,.18,camDark,0,1.38,-1.63,.32,.25);
 // Keep the built-in car visible until the GLB model has loaded successfully.
+function configureCarGlassAndInterior(model,kind,dims){
+ const interiorX=-Math.min(.32,dims.x*.12);
+ window.__amirInteriorCameras=window.__amirInteriorCameras||{};
+ window.__amirInteriorCameras[kind]={position:[interiorX,Math.max(.92,dims.y*.58),-dims.z*.105],target:[interiorX,Math.max(.88,dims.y*.55),dims.z*.43]};
+ model.traverse(obj=>{
+  if(!obj.isMesh)return;
+  const objectName=String(obj.name||'').toLowerCase();
+  const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+  for(const material of materials){
+   if(!material)continue;
+   const label=objectName+' '+String(material.name||'').toLowerCase();
+   if(/glass|window|windshield|windscreen|rear.?screen|side.?screen|glazing|شیشه/.test(label)){
+    material.transparent=true;material.opacity=.24;material.depthWrite=false;
+    if(material.color)material.color.set(0xa9d9ed);
+    if('roughness' in material)material.roughness=.12;
+    if('metalness' in material)material.metalness=.04;
+   }
+   material.side=THREE.DoubleSide;material.needsUpdate=true;
+  }
+ });
+}
 const modelUrl='https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa';
 const loadStatus=document.createElement('div');
  loadStatus.id='peugeot-load-status';
@@ -383,7 +404,7 @@ const loadStatus=document.createElement('div');
   purpleModel=model;model.visible=selectedCar==='purple';
   car.add(model);
   // Use the mirrors already included in the original Peugeot 206 model.
-  window.__amirInteriorCamera={position:[0,Math.max(1.05,finalDims.y*.68),-finalDims.z*.12],target:[0,Math.max(.95,finalDims.y*.61),finalDims.z*.42]};
+  configureCarGlassAndInterior(model,'purple',finalDims);
   if(solidMeshCount===0){
    model.visible=false;
    document.querySelector('#loading-copy').textContent='مدل ماشین درگ بنفش ناقص بارگذاری شد؛ بازی اجرا نشد.';
@@ -437,6 +458,7 @@ new GLTFLoader().load(gtrModelUrl,gltf=>{
   for(const material of materials)if(material){material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}
  });
  if(meshCount===0){console.error('GT race car GLB contains no visible meshes');return;}
+ configureCarGlassAndInterior(gtr,'camaro',dims);
  camaroModel.clear();
  camaroModel.add(gtr);
  camaroModel.name='GT_RACE_CAR';
@@ -482,7 +504,8 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
   for(const material of materials)if(material){material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}
  });
  if(meshCount===0){console.error('Blue Custom GLB contains no meshes');blueCustomModel.visible=false;return;}
- blueCustomModel.add(model);
+ configureCarGlassAndInterior(model,'bluecustom',dims);
+  blueCustomModel.add(model);
  blueCustomReady=true;
  blueCustomModel.visible=selectedCar==='bluecustom';
  console.info('Blue Custom loaded',{meshCount,dimensions:dims.toArray()});
@@ -505,7 +528,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  model.position.y-=bounds.min.y;model.position.x-=(bounds.min.x+bounds.max.x)/2;model.position.z-=(bounds.min.z+bounds.max.z)/2;
  let meshCount=0;model.traverse(obj=>{if(!obj.isMesh)return;meshCount++;obj.visible=true;obj.frustumCulled=false;const objectName=String(obj.name||'').toLowerCase();const materials=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of materials)if(material){const materialName=String(material.name||'').toLowerCase();const partName=objectName+' '+materialName;const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(partName);const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(partName);const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(partName);if(isTailLight){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=0.45;}else if(isHeadLight){material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);material.emissiveIntensity=0.25;}else if(isBodyPaint){material.color?.set(0xffffff);}material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;material.needsUpdate=true;}});
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
- peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';document.getElementById('car-load-notice')?.remove();console.info('Peugeot 206 loaded',{meshCount,dimensions:dims.toArray()});
+ configureCarGlassAndInterior(model,'peugeot206',dims);peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';document.getElementById('car-load-notice')?.remove();console.info('Peugeot 206 loaded',{meshCount,dimensions:dims.toArray()});
 },undefined,error=>{console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;let warning=document.getElementById('car-load-notice');if(!warning){warning=document.createElement('div');warning.id='car-load-notice';warning.style.cssText='position:fixed;top:52px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';document.body.appendChild(warning);}warning.textContent='بارگذاری پژو ۲۰۶ ناموفق شد؛ اتصال اینترنت یا فایل مدل مشکل دارد.';});
 car.position.set(0,0,0);
 const traffic=[];
@@ -618,7 +641,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   desiredCam.copy(car.localToWorld(new THREE.Vector3(0,1.62,1.18)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
  }else if(cameraMode==='interior'){
-  const cabin=window.__amirInteriorCamera||{position:[0,1.2,-.25],target:[0,1.1,1.8]};
+  const cabin=(window.__amirInteriorCameras&&window.__amirInteriorCameras[selectedCar])||(window.__amirInteriorCamera)||{position:[-.28,1.2,-.35],target:[-.28,1.1,1.8]};
   desiredCam.copy(car.localToWorld(new THREE.Vector3(...cabin.position)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(...cabin.target)));
  }else{
