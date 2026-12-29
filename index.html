@@ -909,7 +909,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
    for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
     // Front wheels steer around their vertical axis; rear wheels only roll.
-    const steeringAngle=-steeringVisual*.62;
+    const steeringAngle=steeringVisual*.62;
     for(const wheel of peugeot206FrontWheels){wheel.rotation.set(0,steeringAngle,0);wheel.updateMatrix();}
   }
   // Keep the shadow camera centered on the moving car.
