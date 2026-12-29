@@ -8,7 +8,7 @@
 #game{position:fixed;inset:0;background:#111}canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;inset:0;pointer-events:none}
 #hud button{pointer-events:auto!important;touch-action:none;position:relative;z-index:2}
-.top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;direction:rtl}
+.top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:flex-end;align-items:flex-start;direction:rtl}
 .logo{font-size:clamp(16px,2.4vw,25px);font-weight:900;letter-spacing:1px;text-shadow:0 2px 8px #000}.logo span{color:#f04463}
 .panel{background:#07101dbb;border:1px solid #ffffff35;border-radius:12px;padding:8px 13px;font-size:clamp(11px,1.7vw,15px);backdrop-filter:blur(8px)}
 #speed{font-size:clamp(20px,4vw,34px);font-weight:900;color:#fff}
@@ -20,14 +20,14 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .pedal svg{width:42%;height:42%}
 #gas{background:#176d52c9;border-color:#76d6b3aa}#brake{background:#9e243ac9;border-color:#ff8b9aaa}
 #drift{position:absolute;top:68px;right:14px;left:auto;bottom:auto;transform:none;width:clamp(54px,9vh,76px);height:clamp(54px,9vh,76px);border-radius:50%;font-size:11px;background:#9b6a1fc9}
-#camera-cycle{position:fixed;top:12px;left:12px;z-index:16;border:1px solid #ffffff66;border-radius:12px;background:#111c;color:white;padding:10px 13px;font-weight:900;font-size:12px;touch-action:manipulation;pointer-events:auto}
+#camera-settings{position:relative;display:inline-flex;align-items:center;gap:8px;margin-right:8px;z-index:18;border:1px solid #ffffff55;border-radius:10px;background:#182536;color:#fff;padding:7px 10px;font-size:11px;font-weight:800;pointer-events:auto;touch-action:manipulation}#camera-menu{display:none;position:absolute;top:calc(100% + 7px);right:0;min-width:118px;padding:6px;border:1px solid #ffffff44;border-radius:12px;background:#07101fee;z-index:30;pointer-events:auto}#camera-menu.open{display:flex;flex-direction:column;gap:5px}#camera-menu button{border-radius:8px;padding:9px;background:#182536;font-size:11px}
 #rpm-gauge{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(230px,34vw);height:112px;z-index:8;pointer-events:none;text-align:center;background:#07101dbb;border:1px solid #ffffff35;border-radius:18px 18px 12px 12px;padding:2px 12px 7px;backdrop-filter:blur(8px)}
 #rpm-gauge svg{position:absolute;inset:0;width:100%;height:100%}
 #rpm-track,#rpm-progress{fill:none;stroke-width:8;stroke-linecap:round}
 #rpm-track{stroke:#ffffff26}#rpm-progress{stroke:#e2a72e;stroke-dasharray:195;stroke-dashoffset:195}
 .gauge-speed{position:relative;z-index:1;margin-top:43px;font-size:30px;font-weight:900;line-height:1;color:#fff}
-.gauge-unit{font-size:10px;color:#cbd5e1}.gauge-rpm{position:relative;z-index:1;font-size:10px;color:#e2a72e;margin-top:2px}
-#gear-selector{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:9px 7px;border:1px solid #ffffff44;border-radius:15px;background:#07101dcc;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
+.gauge-unit{font-size:10px;color:#cbd5e1}.gauge-rpm{position:relative;z-index:1;font-size:10px;color:#e2a72e;margin-top:2px}.gauge-gear{position:relative;z-index:1;display:inline-block;margin-top:2px;padding:1px 8px;border-radius:6px;background:#d72d50;color:white;font-size:11px;font-weight:900}
+#gear-selector{position:absolute;right:max(12px,env(safe-area-inset-right));top:27%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:9px 7px;border:1px solid #ffffff44;border-radius:15px;background:#07101dcc;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
 .gear-title{font-size:10px;text-align:center;color:#cbd5e1;margin-bottom:2px}
 .gear-option{width:42px;height:40px;border-radius:9px;font-size:17px;font-weight:900;background:#182536;border:1px solid #ffffff45}
 .gear-option.active{background:#d72d50;border-color:#ff9caf;box-shadow:0 0 12px #d72d5066}
@@ -48,9 +48,8 @@ button:active{filter:brightness(1.35)}
 <body>
 <div id="game"></div>
 <div id="hud">
- <div class="top"><div class="logo">AMIR <span>DRIVE</span></div><div class="panel">امتیاز <b id="score">۰</b></div></div>
- <button id="camera-cycle" aria-label="تغییر حالت دوربین">دوربین: پشت</button>
- <div id="rpm-gauge" aria-label="سرعت و دور موتور"><svg viewBox="0 0 164 100" aria-hidden="true"><path id="rpm-track" d="M 20 82 A 62 62 0 0 1 144 82"/><path id="rpm-progress" d="M 20 82 A 62 62 0 0 1 144 82"/></svg><div class="gauge-speed"><span id="speed">۰</span><span class="gauge-unit"> km/h</span></div><div class="gauge-rpm"><span id="rpm-value">۸۵۰</span> RPM</div></div>
+ <div class="top"><div class="panel">امتیاز <b id="score">۰</b><div style="position:relative;display:inline-block"><button id="camera-settings" aria-label="تنظیمات دوربین">تنظیمات دوربین ⚙</button><div id="camera-menu"><button data-camera="chase">نمای پشت</button><button data-camera="hood">نمای کاپوت</button><button data-camera="interior">نمای داخل</button></div></div></div></div>
+ <div id="rpm-gauge" aria-label="سرعت و دور موتور"><svg viewBox="0 0 164 100" aria-hidden="true"><path id="rpm-track" d="M 20 82 A 62 62 0 0 1 144 82"/><path id="rpm-progress" d="M 20 82 A 62 62 0 0 1 144 82"/></svg><div class="gauge-speed"><span id="speed">۰</span><span class="gauge-unit"> km/h</span></div><div class="gauge-rpm"><span id="rpm-value">۸۵۰</span> RPM</div><div class="gauge-gear" id="gauge-gear">D1</div></div>
  <div id="gear-selector" aria-label="گیربکس اتومات">
   <div class="gear-title">گیربکس</div>
   <button class="gear-option" data-gear="P">P</button>
@@ -181,7 +180,7 @@ const cabinShell=loftMesh(car,[
  {z:.28,bottom:.82,shoulder:.78,top:.71,baseY:1.03,shoulderY:1.96,topY:2.00},
  {z:.82,bottom:.77,shoulder:.75,top:.66,baseY:1.00,shoulderY:1.68,topY:1.73}
 ],glass,.22,.2);
-cabinShell.material.transparent=true;cabinShell.material.opacity=.24;cabinShell.material.depthWrite=false;
+cabinShell.material.transparent=true;cabinShell.material.opacity=.035;cabinShell.material.depthWrite=false;
 // Cockpit details: two seats, dashboard, steering wheel, radio, vents and sun visors.
 const interiorMat=mat(0x24272b,.78),seatMat=mat(0x171a1e,.92),trimMat=mat(0x777d82,.48,.38);
 for(const side of [-1,1]){
@@ -215,15 +214,15 @@ for(const side of [-1,1]){
 }
 // Glazed side panels, windshield and rear hatch glass.
 for(const side of [-1,1]){
- const sideGlass=new THREE.Mesh(new THREE.BoxGeometry(.035,.55,1.52),new THREE.MeshStandardMaterial({color:0x193442,roughness:.2,metalness:.25,transparent:true,opacity:.88}));
+ const sideGlass=new THREE.Mesh(new THREE.BoxGeometry(.035,.55,1.52),new THREE.MeshStandardMaterial({color:0x9bc7d8,roughness:.16,metalness:.08,transparent:true,opacity:.20,depthWrite:false}));
  sideGlass.position.set(side*.785,1.48,-.28);car.add(sideGlass);
  const pillar=new THREE.Mesh(new THREE.BoxGeometry(.075,.72,.09),mat(black,.34));pillar.position.set(side*.79,1.48,-.48);pillar.rotation.x=-.1;car.add(pillar);
  const mirror=new THREE.Mesh(new THREE.SphereGeometry(.14,16,10),mat(burgundy,.28,.25));mirror.scale.set(1,.65,1.25);mirror.position.set(side*.96,1.35,.55);car.add(mirror);
 }
 // Sloped front and rear glass planes.
-const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.62),new THREE.MeshStandardMaterial({color:0x1b3544,roughness:.18,metalness:.2,side:THREE.DoubleSide}));
+const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.62),new THREE.MeshStandardMaterial({color:0x9bc9dc,roughness:.12,metalness:.05,transparent:true,opacity:.20,depthWrite:false,side:THREE.DoubleSide}));
 windshield.position.set(0,1.53,.70);windshield.rotation.x=-.42;car.add(windshield);
-const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.55),new THREE.MeshStandardMaterial({color:0x1b3544,roughness:.2,metalness:.18,side:THREE.DoubleSide}));
+const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.55),new THREE.MeshStandardMaterial({color:0x8bb8ca,roughness:.14,metalness:.05,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));
 rearGlass.position.set(0,1.48,-1.16);rearGlass.rotation.x=.58;car.add(rearGlass);
 // Shared box helper used by body trim, bumpers and traffic vehicles.
 function box(parent,w,h,d,color,x=0,y=0,z=0,roughness=.55,metalness=.12){
@@ -273,23 +272,24 @@ const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 car.position.set(0,0,0);
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
-let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,heading=0,gearMode='D',cameraMode='chase',clock=new THREE.Clock();
+let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,heading=0,gearMode='D',autoGear=1,shiftTimer=0,rpmNow=850,cameraMode='chase',clock=new THREE.Clock();
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
 window.__amirActivateGame=()=>{if(started)return;started=true;document.body.classList.add('force-landscape');startScreen.style.display='none';resizeGame();try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 if(window.__amirStartRequested)window.__amirActivateGame();
 function hold(el,down,up){let active=false;const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up(e)};el.addEventListener('pointerdown',press,{passive:false});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release,{passive:false}));el.addEventListener('contextmenu',e=>e.preventDefault())}
 hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
-const cameraNames={chase:"پشت",hood:"کاپوت",interior:"داخل"};
-const cameraCycle=document.querySelector("#camera-cycle");
-cameraCycle.addEventListener("click",()=>{
- cameraMode=cameraMode==="chase"?"hood":cameraMode==="hood"?"interior":"chase";
- cameraCycle.textContent="دوربین: "+cameraNames[cameraMode];
-});
+const cameraMenu=document.querySelector("#camera-menu");
+const cameraSettings=document.querySelector("#camera-settings");
+cameraSettings.addEventListener("click",e=>{e.stopPropagation();cameraMenu.classList.toggle("open")});
+cameraMenu.querySelectorAll("[data-camera]").forEach(b=>b.addEventListener("click",()=>{cameraMode=b.dataset.camera;cameraSettings.textContent="دوربین: "+({chase:"پشت",hood:"کاپوت",interior:"داخل"}[cameraMode])+" ⚙";cameraMenu.classList.remove("open")}));
+document.addEventListener("click",e=>{if(!cameraMenu.contains(e.target)&&e.target!==cameraSettings)cameraMenu.classList.remove("open")});
 const gearButtons=[...document.querySelectorAll('.gear-option')];
+const gearGauge=document.querySelector('#gauge-gear');
 function setGear(next){
  if(speed>2.5)return;
- gearMode=next;
+ gearMode=next;autoGear=1;rpmNow=850;
  gearButtons.forEach(b=>b.classList.toggle('active',b.dataset.gear===gearMode));
+ gearGauge.textContent=gearMode==='D'?'D1':gearMode;
 }
 gearButtons.forEach(b=>b.addEventListener('click',()=>setGear(b.dataset.gear)));
 
@@ -301,6 +301,7 @@ addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.k
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0});
 const desiredCam=new THREE.Vector3(),lookTarget=new THREE.Vector3();
 const cameraAlpha=dt=>1-Math.exp(-9*dt);
+function limitsSafe(g){return [60,90,120,190,250][Math.max(0,Math.min(4,g-1))]}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(started){
   const driveEnabled=(gearMode==='D'||gearMode==='R');
@@ -308,6 +309,11 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   else if(gas&&driveEnabled)speed=Math.min(250,speed+(gearMode==='R'?48:90)*dt);
   else speed=Math.max(0,speed-7*dt);
   if(gearMode==='P'||gearMode==='N')speed=Math.max(0,speed-38*dt);
+  if(gearMode==='D'){
+   const limits=[60,90,120,190,250];let wanted=1;while(wanted<5&&speed>limits[wanted-1])wanted++;
+   if(wanted!==autoGear&&shiftTimer<=0){autoGear=wanted;shiftTimer=.32}
+  }else if(gearMode==='R'||gearMode==='N'||gearMode==='P'){autoGear=0}
+  shiftTimer=Math.max(0,shiftTimer-dt);
   const direction=gearMode==='R'?-1:1;
   const steerInput=steer||(left?-1:right?1:0);
   if(speed>1)heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
@@ -316,7 +322,11 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
   // Keep the shadow camera centered on the moving car.
   
-  score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');const rpm=Math.min(8000,850+speed*24+(gas?900:0));document.querySelector('#rpm-value').textContent=Math.round(rpm).toLocaleString('fa-IR');document.querySelector('#rpm-progress').style.strokeDashoffset=String(195*(1-rpm/8000));
+  score+=speed*dt*.04;speedEl.textContent=Math.round(speed).toLocaleString('fa-IR');scoreEl.textContent=Math.floor(score).toLocaleString('fa-IR');const lower=[0,60,90,120,190][Math.max(0,autoGear-1)];
+  let rpmTarget=gearMode==='D'?(shiftTimer>0?2450:900+Math.min(1,Math.max(0,(speed-lower)/(limitsSafe(autoGear)-lower)))*5200):(gearMode==='R'?Math.min(5200,900+speed*20):850);
+  if(gas&&gearMode==='D'&&shiftTimer<=0)rpmTarget=Math.min(7800,rpmTarget+350);
+  rpmNow+=(rpmTarget-rpmNow)*Math.min(1,dt*(shiftTimer>0?15:5));
+  const rpm=Math.max(850,Math.min(8000,rpmNow));document.querySelector('#rpm-value').textContent=Math.round(rpm).toLocaleString('fa-IR');gearGauge.textContent=gearMode==='D'?'D'+autoGear:gearMode;document.querySelector('#rpm-progress').style.strokeDashoffset=String(195*(1-rpm/8000));
  }
  if(cameraMode==='chase'){
   desiredCam.copy(car.localToWorld(new THREE.Vector3(0,5.4,-10)));
