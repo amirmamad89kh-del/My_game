@@ -546,7 +546,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
 });
 // Fifth selectable car: Peugeot 206 GLB.
 const peugeot206Model=new THREE.Group();peugeot206Model.name='PEUGEOT_206';peugeot206Model.visible=false;car.add(peugeot206Model);
-const peugeot206Wheels=[];
+const peugeot206Wheels=[]; // one independent pivot per wheel
 const peugeot206Url='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb';
 new GLTFLoader().load(peugeot206Url,gltf=>{
  const model=gltf.scene;model.updateMatrixWorld(true);
@@ -592,7 +592,15 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  for(const item of wheelCandidates){
   const mats=Array.isArray(item.obj.material)?item.obj.material:[item.obj.material];
   for(const material of mats){if(!material)continue;const n=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(n)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(item.label);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;material.needsUpdate=true;}
-  peugeot206Wheels.push(item.obj);
+  // Give every wheel its own pivot at its own center. Reparent with attach()
+  // so the GLB's original world transform is preserved and nearby fenders stay put.
+  const pivot=new THREE.Group();
+  pivot.name='PEUGEOT206_WHEEL_PIVOT_'+peugeot206Wheels.length;
+  const localCenter=model.worldToLocal(item.center.clone());
+  pivot.position.copy(localCenter);
+  model.add(pivot);
+  pivot.attach(item.obj);
+  peugeot206Wheels.push(pivot);
  }
  configureCarGlassAndInterior(model,'peugeot206',finalDims);
  window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.205,Math.max(.82,finalDims.y*.57),-finalDims.z*.105],target:[-finalDims.x*.205,Math.max(.76,finalDims.y*.53),finalDims.z*.50]};
@@ -703,7 +711,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
   if(selectedCar==='peugeot206'&&peugeot206Wheels.length){
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
-   for(const wheel of peugeot206Wheels)wheel.rotation.x+=wheelSpin;
+   for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
   }
   // Keep the shadow camera centered on the moving car.
   
