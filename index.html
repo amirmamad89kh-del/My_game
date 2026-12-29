@@ -803,8 +803,10 @@ const cameraAlpha=dt=>1-Math.exp(-9*dt);
 let orbitYaw=0,orbitPitch=.30,orbitDistance=10.6,draggingCamera=false,lastPointerX=0,lastPointerY=0;
 renderer.domElement.style.touchAction='none';
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(!started||e.target.closest?.('button'))return;
+ // Allow free 360-degree orbit in the garage preview as well as during driving.
+ if((!started&&!garageGroup.visible)||e.target.closest?.('button'))return;
  draggingCamera=true;lastPointerX=e.clientX;lastPointerY=e.clientY;
+ cameraMode='orbit';
  try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}
 });
 renderer.domElement.addEventListener('pointermove',e=>{
