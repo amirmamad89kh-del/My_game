@@ -20,6 +20,12 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .pedal svg{width:42%;height:42%}
 #gas{background:#176d52c9;border-color:#76d6b3aa}#brake{background:#9e243ac9;border-color:#ff8b9aaa}
 #drift{position:absolute;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);left:50%;transform:translateX(-50%);width:clamp(54px,9vh,76px);height:clamp(54px,9vh,76px);border-radius:50%;font-size:11px;background:#9b6a1fc9}
+#gear-selector{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:9px 7px;border:1px solid #ffffff44;border-radius:15px;background:#07101dcc;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
+.gear-title{font-size:10px;text-align:center;color:#cbd5e1;margin-bottom:2px}
+.gear-option{width:42px;height:40px;border-radius:9px;font-size:17px;font-weight:900;background:#182536;border:1px solid #ffffff45}
+.gear-option.active{background:#d72d50;border-color:#ff9caf;box-shadow:0 0 12px #d72d5066}
+@media (orientation:portrait){body.force-landscape #gear-selector{right:max(12px,env(safe-area-inset-right))}}
+
 #startscreen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#050a12b8;backdrop-filter:blur(5px);text-align:center;padding:20px}
 .startcard{max-width:440px;background:#111c2c;border:1px solid #ffffff30;border-radius:20px;padding:22px 26px;box-shadow:0 20px 70px #0009}
 .startcard h1{font-size:clamp(26px,5vw,44px);margin:0 0 8px}.startcard h1 span{color:#f04463}.startcard p{color:#b9c5d5;font-size:13px;line-height:1.9;margin:6px 0 16px}
@@ -36,6 +42,13 @@ button:active{filter:brightness(1.35)}
 <div id="game"></div>
 <div id="hud">
  <div class="top"><div class="logo">AMIR <span>DRIVE</span> <small style="font-size:10px;color:#c5d0df">3D TEST</small></div><div class="panel">سرعت<br><b id="speed">۰</b> <small>km/h</small></div><div class="panel">امتیاز <b id="score">۰</b></div></div>
+ <div id="gear-selector" aria-label="گیربکس اتومات">
+  <div class="gear-title">گیربکس</div>
+  <button class="gear-option" data-gear="P">P</button>
+  <button class="gear-option" data-gear="R">R</button>
+  <button class="gear-option" data-gear="N">N</button>
+  <button class="gear-option active" data-gear="D">D</button>
+ </div>
  <div class="controls">
   <div class="pedals"><button class="steer-btn" id="left" aria-label="چپ">◀</button><button class="steer-btn" id="right" aria-label="راست">▶</button></div>
   <div class="pedals">
@@ -219,12 +232,20 @@ const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 car.position.set(0,0,0);
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
-let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,heading=0,clock=new THREE.Clock();
+let started=false,gas=false,brake=false,left=false,right=false,drifting=false,speed=0,score=0,steer=0,heading=0,gearMode='D',clock=new THREE.Clock();
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
 window.__amirActivateGame=()=>{if(started)return;started=true;document.body.classList.add('force-landscape');startScreen.style.display='none';resizeGame();try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 if(window.__amirStartRequested)window.__amirActivateGame();
 function hold(el,down,up){let active=false;const press=e=>{e.preventDefault();if(active)return;active=true;down(e);try{el.setPointerCapture?.(e.pointerId)}catch(_){}};const release=e=>{if(e)e.preventDefault();if(!active)return;active=false;up(e)};el.addEventListener('pointerdown',press,{passive:false});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release,{passive:false}));el.addEventListener('contextmenu',e=>e.preventDefault())}
 hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.querySelector('#brake'),()=>brake=true,()=>brake=false);
+const gearButtons=[...document.querySelectorAll('.gear-option')];
+function setGear(next){
+ if(speed>2.5)return;
+ gearMode=next;
+ gearButtons.forEach(b=>b.classList.toggle('active',b.dataset.gear===gearMode));
+}
+gearButtons.forEach(b=>b.addEventListener('click',()=>setGear(b.dataset.gear)));
+
 hold(document.querySelector('#left'),()=>{left=true;right=false;steer=1},()=>{left=false;steer=right?-1:0});
 hold(document.querySelector('#right'),()=>{right=true;left=false;steer=-1},()=>{right=false;steer=left?1:0});
 addEventListener('blur',()=>{gas=brake=left=right=drifting=false;steer=0});document.addEventListener('visibilitychange',()=>{if(document.hidden){gas=brake=left=right=drifting=false;steer=0}});
@@ -234,10 +255,15 @@ addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.ke
 const desiredCam=new THREE.Vector3(),lookTarget=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(started){
-  speed=gas?Math.min(250,speed+90*dt):Math.max(0,speed-7*dt);if(brake)speed=Math.max(0,speed-105*dt);
+  const driveEnabled=(gearMode==='D'||gearMode==='R');
+  if(brake)speed=Math.max(0,speed-115*dt);
+  else if(gas&&driveEnabled)speed=Math.min(250,speed+(gearMode==='R'?48:90)*dt);
+  else speed=Math.max(0,speed-7*dt);
+  if(gearMode==='P'||gearMode==='N')speed=Math.max(0,speed-38*dt);
+  const direction=gearMode==='R'?-1:1;
   const steerInput=steer||(left?-1:right?1:0);
-  if(speed>1)heading+=steerInput*(drifting?1.55:1.05)*dt*(.35+speed/70);
-  const distance=speed/3.6*dt*2.15;
+  if(speed>1)heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
+  const distance=direction*speed/3.6*dt*2.15;
   car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
   car.rotation.y=heading;car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steerInput*(drifting?.17:.065),dt*5);
   // Keep the shadow camera centered on the moving car.
