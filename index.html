@@ -371,12 +371,18 @@ function configureCarGlassAndInterior(model,kind,dims){
     // Clone to avoid making the body transparent when a GLB shares materials.
     const material=source.clone();
     material.transparent=true;
-    material.opacity=.20;
+    material.opacity=.14;
+    material.alphaTest=0;
     material.depthWrite=false;
     material.side=THREE.DoubleSide;
-    material.color?.set(0xb9e3f2);
-    if('roughness' in material)material.roughness=.10;
-    if('metalness' in material)material.metalness=.02;
+    // Remove the original opaque grey window texture; it makes the glass look painted/matte.
+    material.map=null;
+    material.alphaMap=null;
+    material.color?.set(0xe4f6ff);
+    if('roughness' in material)material.roughness=.06;
+    if('metalness' in material)material.metalness=.01;
+    if('transmission' in material)material.transmission=.12;
+    if('ior' in material)material.ior=1.45;
     material.needsUpdate=true;
     return material;
    }
