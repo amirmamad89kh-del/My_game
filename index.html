@@ -790,7 +790,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    if(/_(FR|FL)$/.test(wheelAssembly.name))peugeot206FrontWheels.push(steerPivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
- window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.30,Math.max(.82,finalDims.y*.56),-finalDims.z*.02],target:[-finalDims.x*.30,Math.max(.78,finalDims.y*.54),finalDims.z*.68]};
+ window.__amirInteriorCameras.peugeot206={position:[finalDims.x*.30,Math.max(.82,finalDims.y*.56),-finalDims.z*.02],target:[finalDims.x*.30,Math.max(.78,finalDims.y*.54),finalDims.z*.68]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
