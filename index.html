@@ -33,21 +33,14 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .gear-option.active{background:#d72d50;border-color:#ff9caf;box-shadow:0 0 12px #d72d5066}
 @media (orientation:portrait){body.force-landscape #gear-selector{right:max(12px,env(safe-area-inset-right))}}
 
-#startscreen{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#05070b url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2000&q=90') center 55%/cover no-repeat;text-align:center;padding:12px}#startscreen:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#03060bd9,#03060b55,#03060bd9)}
-.startcard{position:relative;width:min(94vw,900px);max-width:900px;background:#080d16d9;border:1px solid #ffffff30;border-radius:18px;padding:20px;box-shadow:0 20px 70px #000b;overflow:hidden;backdrop-filter:blur(8px)}
-.startcard h1{font-size:clamp(22px,4vw,38px);margin:2px 0 8px}.startcard h1 span{color:#f04463}
-.loading-car{display:none}
-.loading-art{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:76%;height:62%;filter:drop-shadow(0 18px 12px #0009)}
-.loading-art .body{position:absolute;left:7%;right:5%;bottom:8%;height:46%;background:linear-gradient(160deg,#d13b62,#790d2c 48%,#350817);border:4px solid #270614;border-radius:48% 24% 18% 20% / 42% 42% 22% 24%}
-.loading-art .roof{position:absolute;left:26%;top:4%;width:48%;height:51%;background:linear-gradient(140deg,#a82043,#3c0c1a);border:4px solid #270614;border-bottom:0;border-radius:55% 45% 12% 10%;transform:skewX(-8deg)}
-.loading-art .glass{position:absolute;left:31%;top:12%;width:39%;height:34%;background:linear-gradient(130deg,#a9d6e5,#172b3a 58%,#070d16);border:3px solid #111820;border-radius:35% 35% 7% 7%;transform:skewX(-8deg)}
-.loading-art .wheel{position:absolute;bottom:0;width:17%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#cbd5dc 0 22%,#303943 24% 38%,#080a0d 40% 70%,#1c2026 72%);border:4px solid #080a0d}
-.loading-art .wheel.one{left:18%}.loading-art .wheel.two{right:13%}
-.loading-art .lamp{position:absolute;right:4%;bottom:40%;width:8%;height:8%;border-radius:8px;background:#fff2b5;box-shadow:0 0 16px #fff}
-.loading-copy{font-size:clamp(13px,2vw,18px);font-weight:bold;margin:10px 0;color:#eaf1f8}
-.loading-track{height:9px;border-radius:20px;background:#0a101a;border:1px solid #ffffff55;overflow:hidden;margin:8px auto;width:min(78%,520px)}
-.loading-track span{display:block;width:12%;height:100%;border-radius:20px;background:linear-gradient(90deg,#00a9ff,#48e0ff);box-shadow:0 0 12px #00bfff;animation:loadmove 1.4s ease-in-out infinite alternate}
-@keyframes loadmove{from{width:12%}to{width:94%}}
+#startscreen{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#05070b url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2000&q=90') center 55%/cover no-repeat;text-align:center;padding:12px}
+#startscreen:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#02050a88,#02050a55 45%,#02050acc)}
+.startcard{position:relative;width:min(86vw,560px);padding:16px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;backdrop-filter:none}
+.startcard h1,.loading-car,.loading-copy{display:none!important}
+.loading-track{height:11px;border-radius:20px;background:#071321d9;border:1px solid #b8eaff88;overflow:hidden;margin:0 auto 10px;width:min(86%,500px);box-shadow:0 4px 24px #0009}
+.loading-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#008cff,#25caff,#b5f2ff);box-shadow:0 0 16px #00bfff;transition:width .25s ease}
+#loading-percent{display:block;text-align:center;color:#fff;font:900 15px Tahoma,Arial,sans-serif;text-shadow:0 2px 8px #000;direction:ltr}
+
 #start{display:none}
 #mainmenu{display:none;position:fixed;inset:0;z-index:60;pointer-events:none;color:#fff}
 .menu-shade{position:absolute;inset:0;background:linear-gradient(90deg,#030609d9 0%,#03060955 42%,#03060918 70%,#03060988 100%),linear-gradient(0deg,#030609a8,transparent 35%,#03060955)}
@@ -89,7 +82,7 @@ button:active{filter:brightness(1.35)}
  </div>
  <button id="drift">دریفت</button><button id="nitro" class="nitro-btn" aria-label="نیترو">N₂O</button>
 </div>
-<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE 3D</span></h1><div class="loading-car" role="img" aria-label="نمای گرافیکی ماشین درگ بنفش آلبالویی"><div class="loading-art"><div class="roof"></div><div class="glass"></div><div class="body"></div><div class="wheel one"></div><div class="wheel two"></div><div class="lamp"></div></div></div><div class="loading-copy" id="loading-copy">در حال بارگذاری ماشین درگ بنفش…</div><div class="loading-track"><span></span></div></div></div>
+<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE 3D</span></h1><div class="loading-car" role="img" aria-label="نمای گرافیکی ماشین درگ بنفش آلبالویی"><div class="loading-art"><div class="roof"></div><div class="glass"></div><div class="body"></div><div class="wheel one"></div><div class="wheel two"></div><div class="lamp"></div></div></div><div class="loading-copy" id="loading-copy">در حال بارگذاری ماشین درگ بنفش…</div><div class="loading-track"><span id="loading-fill"></span></div><div id="loading-percent">۰٪</div></div></div>
 <div id="mainmenu"><div class="menu-shade"></div><div class="menu-brand">AMIR <span>DRIVE 3D</span></div><div class="menu-subtitle">CITY • DRIVE • CUSTOMIZE</div><div class="menu-actions"><button class="menu-action primary" id="enter-city">ورود به شهر <span>▶</span></button><button class="menu-action" id="upgrade-car">تقویت ماشین <span>UPGRADE</span></button><button class="menu-action" id="choose-car">انتخاب ماشین <span>GARAGE</span></button></div><div id="car-picker"><div class="picker-head"><span>انتخاب ماشین</span><button class="picker-close" id="close-picker">بستن</button></div><div class="car-list"><button class="car-choice active" id="purple-car"><strong>ماشین بنفش درگ</strong><small>ماشین فعلی</small></button><button class="car-choice" id="camaro-car"><strong>GT Race Car</strong><small>مدل سه‌بعدی جدید</small></button><button class="car-choice" id="classic-blue-car"><strong>ماشین آبی قبلی</strong><small>مدل آبی اصلی بازی</small></button><button class="car-choice" id="blue-custom-car"><strong>Blue Custom</strong><small>مدل سه‌بعدی جدید</small></button><button class="car-choice" id="peugeot-206-car"><strong>Peugeot 206</strong><small>مدل سه‌بعدی ۲۰۶</small></button></div></div><div id="upgrade-panel"><div class="upgrade-card"><div class="upgrade-head"><h2>تقویت ماشین</h2><button class="upgrade-close" id="close-upgrades">بستن</button></div><div class="upgrade-row"><label for="up-speed">سرعت نهایی</label><output id="out-speed">۰ / ۵</output><input id="up-speed" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-body">تقویت بدنه</label><output id="out-body">۰ / ۵</output><input id="up-body" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-gear">گیربکس</label><output id="out-gear">۰ / ۵</output><input id="up-gear" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-accel">شتاب</label><output id="out-accel">۰ / ۵</output><input id="up-accel" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-tires">لاستیک</label><output id="out-tires">۰ / ۵</output><input id="up-tires" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-nitro">فعال‌سازی نیترو</label><output id="out-nitro">خاموش</output><input id="up-nitro" type="range" min="0" max="1" value="1" step="1"></div><div class="upgrade-hint">سطح تقویت‌ها را تنظیم کن. با فعال‌کردن نیترو، دکمهٔ آن در بازی ظاهر می‌شود.</div></div></div><div class="menu-footer">YOUR CITY. YOUR RIDE.</div></div><div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
 <script type="module">
 let THREE;
@@ -99,7 +92,7 @@ const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,85,310);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(5);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
 const sun=new THREE.DirectionalLight(0xffe1b4,2.25);sun.position.set(-45,85,35);sun.castShadow=false;scene.add(sun);
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -335,6 +328,20 @@ const loadStatus=document.createElement('div');
  loadStatus.textContent='در حال بارگذاری ماشین درگ بنفش…';
  loadStatus.style.cssText='position:fixed;top:12px;left:12px;z-index:9999;background:#07101ddd;color:white;padding:10px 14px;border:1px solid #ffffff44;border-radius:9px;font:12px Tahoma';
  document.body.appendChild(loadStatus);
+ const loadingFill=document.querySelector('#loading-fill'),loadingPercent=document.querySelector('#loading-percent');
+ let loadProgress=0,loadFinished=false;
+ function showLoadProgress(value){loadProgress=Math.max(loadProgress,Math.min(99,Math.round(value)));if(loadingFill)loadingFill.style.width=loadProgress+'%';if(loadingPercent)loadingPercent.textContent=loadProgress.toLocaleString('fa-IR')+'٪';}
+ function finishWithFallback(reason){
+  if(loadFinished)return;loadFinished=true;
+  console.warn('Using built-in fallback car:',reason);
+  car.visible=true;
+  if(loadingFill)loadingFill.style.width='100%';
+  if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
+  document.querySelector('#loading-copy').textContent='آماده‌سازی بازی…';
+  setTimeout(()=>{if(typeof window.__amirActivateGame==='function')window.__amirActivateGame();},650);
+  setTimeout(()=>loadStatus.remove(),1800);
+ }
+ const loadingFailsafe=setTimeout(()=>finishWithFallback('model request timed out'),20000);
  new GLTFLoader().load(modelUrl,gltf=>{
  const model=gltf.scene;
  model.updateMatrixWorld(true);
@@ -387,18 +394,19 @@ const loadStatus=document.createElement('div');
   for(const part of proceduralCarParts){car.remove(part);part.geometry?.dispose?.();}
   model.visible=true;
   car.visible=true;
+  loadFinished=true;clearTimeout(loadingFailsafe);showLoadProgress(100);
   loadStatus.textContent='ماشین درگ بنفش بارگذاری شد؛ ورود به بازی…';
   document.querySelector('#loading-copy').textContent='ماشین درگ بنفش بارگذاری شد؛ ورود به بازی…';
   setTimeout(()=>{if(typeof window.__amirActivateGame==='function')window.__amirActivateGame();},450);
   setTimeout(()=>loadStatus.remove(),1800);
   console.info('Drag Racing Muscle Car loaded',modelUrl);
-},undefined,error=>{
+},event=>{
+ if(event&&event.total>0)showLoadProgress(event.loaded/event.total*100);
+ else showLoadProgress(Math.min(94,loadProgress+2));
+},error=>{
  console.error('خطا در بارگذاری مدل ماشین درگ بنفش:',error);
- loadStatus.textContent='بارگذاری ماشین درگ بنفش ناموفق بود؛ اتصال اینترنت یا فایل مدل را بررسی کن.';
- const warning=document.createElement('div');
- warning.textContent='خطا در بارگذاری ماشین درگ بنفش؛ فایل مدل پیدا نشد یا بارگذاری نشد.';
- warning.style.cssText='position:fixed;top:12px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';
- document.body.appendChild(warning);
+ clearTimeout(loadingFailsafe);
+ finishWithFallback(error?.message||'GLB load failed');
 });
 // Preserve the original procedural blue coupe as a separate selectable car.
 const classicBlueModel=camaroModel.clone(true);classicBlueModel.name='CLASSIC_BLUE_CAR';classicBlueModel.visible=false;car.add(classicBlueModel);
@@ -605,6 +613,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  renderer.render(scene,camera)
 }
 animate();
-function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(5)}
+function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
 </script></body></html>
