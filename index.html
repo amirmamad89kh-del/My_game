@@ -572,16 +572,25 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   const wheelPosition=Math.abs(center.x)>finalDims.x*.22&&center.y>minY+finalDims.y*.10&&center.y<minY+finalDims.y*.52&&Math.abs(center.z)>finalDims.z*.19;
   const isWheel=wheelName&&wheelShape&&wheelPosition;
   if(isWheel)wheelCandidates.push({obj,center,radius:Math.max(sz.y,sz.z),label});
+  let parentNames='';for(let parent=obj.parent;parent;parent=parent.parent)parentNames+=' '+String(parent.name||'').toLowerCase();
+  const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(label)||/hatch_headlight_[lr]/.test(objectName+' '+parentNames);
+  const isHeadLightGlass=/hatch_headlightglass_[lr]/.test(objectName+' '+parentNames);
   const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(label);
   const rearPosition=center.z<minZ+finalDims.z*.24&&center.y>minY+finalDims.y*.25&&center.y<minY+finalDims.y*.78&&Math.abs(center.x)>finalDims.x*.20;
-  const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(label);
   const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
   for(const material of mats){
    if(!material)continue;
-   if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
-   else if(isHeadLight){material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);material.emissiveIntensity=.25;}
+   if(isHeadLightGlass){
+    material.color?.set(0xf4faff);material.transparent=true;material.opacity=.22;
+    material.roughness=.045;material.metalness=0;material.depthWrite=false;
+   }
+   else if(isHeadLight){
+    material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);
+    material.emissiveIntensity=.32;material.roughness=.16;material.metalness=.18;
+   }
+   else if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
    else if(isWheel){const materialLabel=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(materialLabel)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(objectName);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;}
-   else if(isBodyPaint)material.color?.set(0xffffff);
+   else if(isBodyPaint){material.color?.set(0x777b80);material.metalness=.88;material.roughness=.12;material.envMapIntensity=2.2;}
    material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();
    for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;
    material.needsUpdate=true;
