@@ -585,6 +585,7 @@ const peugeot206Model=new THREE.Group();peugeot206Model.name='PEUGEOT_206';peuge
 const peugeot206Wheels=[]; // one independent pivot per wheel
 const peugeot206Url='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb';
 new GLTFLoader().load(peugeot206Url,gltf=>{
+ try{
  const model=gltf.scene;model.updateMatrixWorld(true);
  let bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());
  if(size.x>size.z)model.rotation.y=Math.PI/2;
@@ -794,6 +795,13 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
+ }catch(processError){
+  console.error('Peugeot 206 processing failed',processError);
+  peugeot206Ready=false;peugeot206Model.visible=false;
+  let warning=document.getElementById('car-load-notice');
+  if(!warning){warning=document.createElement('div');warning.id='car-load-notice';warning.style.cssText='position:fixed;top:52px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';document.body.appendChild(warning);}
+  warning.textContent='خطای پردازش پژو ۲۰۶: '+(processError?.message||'خطای نامشخص');
+ }
 },undefined,error=>{
  console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;
  let warning=document.getElementById('car-load-notice');
