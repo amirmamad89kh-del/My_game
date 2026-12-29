@@ -580,7 +580,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    if(!material)continue;
    if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
    else if(isHeadLight){material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);material.emissiveIntensity=.25;}
-   else if(isWheel){const rim=/rim|hub|alloy|disk|matte__ff828282__env_15_spec__001|رینگ/.test(label);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.38:.94;material.metalness=rim?.55:.01;}
+   else if(isWheel){const materialLabel=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(materialLabel)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(objectName);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;}
    else if(isBodyPaint)material.color?.set(0xffffff);
    material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();
    for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;
@@ -590,11 +590,8 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
  peugeot206Wheels.length=0;
  for(const item of wheelCandidates){
-  const isRim=/rim|hub|alloy|disk|matte__ff828282__env_15_spec__001|رینگ/.test(item.label);
-  if(!isRim){
-   const hasSeparateRim=wheelCandidates.some(other=>other!==item&&/rim|hub|alloy|رینگ/.test(other.label)&&other.center.distanceTo(item.center)<.38);
-   if(!hasSeparateRim){const mats=Array.isArray(item.obj.material)?item.obj.material:[item.obj.material];for(const material of mats)if(material){material.color?.set(0x111111);material.roughness=.94;material.metalness=.01;material.needsUpdate=true;}}
-  }
+  const mats=Array.isArray(item.obj.material)?item.obj.material:[item.obj.material];
+  for(const material of mats){if(!material)continue;const n=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(n)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(item.label);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;material.needsUpdate=true;}
   peugeot206Wheels.push(item.obj);
  }
  configureCarGlassAndInterior(model,'peugeot206',finalDims);
