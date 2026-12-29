@@ -369,12 +369,14 @@ function configureCarGlassAndInterior(model,kind,dims){
   const center=box.getCenter(new THREE.Vector3());
   const spans=[size.x,size.y,size.z].sort((a,b)=>b-a);
   const thinWindowSurface=spans[0]>.14*height&&spans[1]>.10*height&&spans[2]<spans[0]*.22&&center.y>minY+height*.30;
+  // The rear hatch glass on this GLB is not consistently named. Detect its thin, upper rear panel separately.
+  const rearHatchGlass=kind==='peugeot206'&&center.z < -dims.z*.22&&center.y>minY+height*.43&&spans[0]>dims.x*.38&&spans[1]>height*.12&&spans[2]<spans[0]*.34;
   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
   const next=materials.map(source=>{
    if(!source)return source;
    const namedGlass=glassName.test(objectName+' '+parentNames+' '+String(source.name||''));
    const isLampLens=/head.?light|headlamp|tail.?light|taillight|rear.?lamp|hatch_headlightglass/i.test(objectName+' '+String(source.name||''));
-   if((namedGlass||thinWindowSurface)&&!isLampLens){
+   if((namedGlass||thinWindowSurface||rearHatchGlass)&&!isLampLens){
     // Clone to avoid making the body transparent when a GLB shares materials.
     const material=source.clone();
     material.transparent=true;
@@ -398,7 +400,7 @@ function configureCarGlassAndInterior(model,kind,dims){
   });
   obj.material=Array.isArray(obj.material)?next:next[0];
  });
- console.info('Car glass pass',{kind,glassMeshes:model.children.filter(o=>o.isMesh&&glassName.test(String(o.name||''))).length});
+ console.info('Car glass pass',{kind,matchedMeshes:model.children.length,glassRule:'named/thin/rear-hatch'});
 }
 const modelUrl='https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa';
 const loadStatus=document.createElement('div');
@@ -733,11 +735,26 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   for(const wheelAssembly of wheelAssemblies){
    const wheelBox=new THREE.Box3().setFromObject(wheelAssembly);
    const wheelCenter=wheelBox.getCenter(new THREE.Vector3());
+   const wheelSize=wheelBox.getSize(new THREE.Vector3());
+   const wheelDiameter=Math.max(wheelSize.x,wheelSize.y,wheelSize.z);
+   // Rotate only compact wheel/rim/tire meshes. Keep any arch/fender or body panel
+   // that happens to be nested under the exported wheel node in its original parent.
+   const wheelMeshes=[];
+   wheelAssembly.traverse(obj=>{
+    if(!obj.isMesh)return;
+    const meshBox=new THREE.Box3().setFromObject(obj);
+    const meshSize=meshBox.getSize(new THREE.Vector3());
+    const meshCenter=meshBox.getCenter(new THREE.Vector3());
+    const largest=Math.max(meshSize.x,meshSize.y,meshSize.z);
+    const closeToHub=meshCenter.distanceTo(wheelCenter)<wheelDiameter*.72;
+    if(largest<=wheelDiameter*1.28&&closeToHub)wheelMeshes.push(obj);
+   });
+   if(!wheelMeshes.length){console.warn('No isolated wheel meshes; keeping original assembly static',wheelAssembly.name);return;}
    const pivot=new THREE.Group();
    pivot.name='PEUGEOT206_WHEEL_PIVOT_'+wheelAssembly.name.slice(-2);
    pivot.position.copy(model.worldToLocal(wheelCenter.clone()));
    model.add(pivot);
-   pivot.attach(wheelAssembly);
+   for(const mesh of wheelMeshes)pivot.attach(mesh);
    peugeot206Wheels.push(pivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
