@@ -323,24 +323,52 @@ box(camaroModel,1.82,.15,.22,camDark,0,.52,-2.13,.42,.25);
 box(camaroModel,1.35,.09,.18,camDark,0,1.38,-1.63,.32,.25);
 // Keep the built-in car visible until the GLB model has loaded successfully.
 function configureCarGlassAndInterior(model,kind,dims){
- const interiorX=-Math.min(.32,dims.x*.12);
+ // Individual cockpit placement for each normalized car model.
+ const cameraSetup={
+  purple:{x:-.20,y:.57,z:-.16,lookY:.53,lookZ:.48},
+  camaro:{x:-.21,y:.59,z:-.17,lookY:.54,lookZ:.48},
+  bluecustom:{x:-.20,y:.58,z:-.17,lookY:.53,lookZ:.47},
+  peugeot206:{x:-.20,y:.57,z:-.16,lookY:.52,lookZ:.46}
+ }[kind]||{x:-.20,y:.57,z:-.16,lookY:.53,lookZ:.47};
+ const interiorX=cameraSetup.x*dims.x;
  window.__amirInteriorCameras=window.__amirInteriorCameras||{};
- window.__amirInteriorCameras[kind]={position:[interiorX,Math.max(.92,dims.y*.58),-dims.z*.105],target:[interiorX,Math.max(.88,dims.y*.55),dims.z*.43]};
+ window.__amirInteriorCameras[kind]={
+  position:[interiorX,Math.max(.78,dims.y*cameraSetup.y),-dims.z*cameraSetup.z],
+  target:[interiorX,Math.max(.72,dims.y*cameraSetup.lookY),dims.z*cameraSetup.lookZ]
+ };
+ const glassName=/glass|window|windshield|windscreen|rear.?screen|side.?screen|glazing|شیشه|vitre|fenster/i;
+ const minY=new THREE.Box3().setFromObject(model).min.y;
+ const height=Math.max(.001,dims.y);
  model.traverse(obj=>{
   if(!obj.isMesh)return;
-  const objectName=String(obj.name||'').toLowerCase();
+  obj.frustumCulled=false;
+  const objectName=String(obj.name||'');
+  const box=new THREE.Box3().setFromObject(obj);
+  const size=box.getSize(new THREE.Vector3());
+  const center=box.getCenter(new THREE.Vector3());
+  const spans=[size.x,size.y,size.z].sort((a,b)=>b-a);
+  const thinWindowSurface=spans[0]>.18*height&&spans[1]>.13*height&&spans[2]<spans[0]*.13&&center.y>minY+height*.36;
   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
-  for(const material of materials){
-   if(!material)continue;
-   const label=objectName+' '+String(material.name||'').toLowerCase();
-   if(/glass|window|windshield|windscreen|rear.?screen|side.?screen|glazing|شیشه/.test(label)){
-    material.transparent=true;material.opacity=.24;material.depthWrite=false;
-    if(material.color)material.color.set(0xa9d9ed);
-    if('roughness' in material)material.roughness=.12;
-    if('metalness' in material)material.metalness=.04;
+  const next=materials.map(source=>{
+   if(!source)return source;
+   const namedGlass=glassName.test(objectName+' '+String(source.name||''));
+   if(namedGlass||thinWindowSurface){
+    // Clone to avoid making the body transparent when a GLB shares materials.
+    const material=source.clone();
+    material.transparent=true;
+    material.opacity=.20;
+    material.depthWrite=false;
+    material.side=THREE.DoubleSide;
+    material.color?.set(0xb9e3f2);
+    if('roughness' in material)material.roughness=.10;
+    if('metalness' in material)material.metalness=.02;
+    material.needsUpdate=true;
+    return material;
    }
-   material.side=THREE.DoubleSide;material.needsUpdate=true;
-  }
+   source.side=THREE.DoubleSide;source.needsUpdate=true;
+   return source;
+  });
+  obj.material=Array.isArray(obj.material)?next:next[0];
  });
 }
 const modelUrl='https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa';
