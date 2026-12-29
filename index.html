@@ -642,7 +642,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   let parentNames='';for(let parent=obj.parent;parent;parent=parent.parent)parentNames+=' '+String(parent.name||'').toLowerCase();
   const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(label)||/hatch_headlight_[lr]/.test(objectName+' '+parentNames);
   const isHeadLightGlass=/hatch_headlightglass_[lr]/.test(objectName+' '+parentNames);
-  const isTailLight=/tail|rear.?light|back.?light|taillight|چراغ.?عقب/.test(label);
+  const isTailLight=/tail.?light|rear.?light|back.?light|taillight|rear.?lamp|tail.?lamp|چراغ.?عقب/.test(label);
   const rearPosition=center.z<minZ+finalDims.z*.24&&center.y>minY+finalDims.y*.25&&center.y<minY+finalDims.y*.78&&Math.abs(center.x)>finalDims.x*.20;
   const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
   for(const material of mats){
@@ -660,13 +660,19 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
     material.emissiveIntensity=0;material.roughness=.075;
     material.metalness=.42;material.envMapIntensity=2.8;
    }
-   else if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
+   else if(isTailLight){
+    // Red tint is restricted to explicitly named rear-lamp meshes only.
+    // Front lamps and their clear outer lenses must never inherit this color.
+    material.color?.set(0xc51d2b);material.transparent=true;
+    material.opacity=.82;material.roughness=.24;material.metalness=.08;
+    if(material.emissive)material.emissive.set(0x240307);material.emissiveIntensity=.12;
+   }
    else if(isWheel){const materialLabel=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(materialLabel)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(objectName);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;}
    else if(isBodyPaint){
-    // Glossy metallic graphite-silver with strong studio-environment reflections.
-    material.color?.set(0x858a90);material.metalness=.96;
-    material.roughness=.035;material.envMapIntensity=3.2;
-    if('clearcoat' in material){material.clearcoat=1;material.clearcoatRoughness=.025;}
+    // Natural metallic graphite-silver: controlled reflections, not mirror-like.
+    material.color?.set(0x858a90);material.metalness=.62;
+    material.roughness=.24;material.envMapIntensity=1.05;
+    if('clearcoat' in material){material.clearcoat=.28;material.clearcoatRoughness=.18;}
    }
    material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();
    for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;
