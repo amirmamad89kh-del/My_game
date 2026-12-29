@@ -165,7 +165,7 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
 // Planar reflections removed on mobile to prevent road shimmer and reduce GPU load.
 // Sculpted compact-hatch body: lofted cross-sections create curved shoulders,
  // tapered nose, rounded rear and a sloped cabin instead of box primitives.
-const car=new THREE.Group();car.visible=false;scene.add(car);
+const car=new THREE.Group();car.visible=true;scene.add(car);
 const exhaustFlames=[];for(const x of [-.48,.48]){const flame=new THREE.Mesh(new THREE.ConeGeometry(.16,.95,10),new THREE.MeshBasicMaterial({color:0xff6a22,transparent:true,opacity:.9,depthWrite:false}));flame.rotation.x=-Math.PI/2;flame.position.set(x,.43,-2.05);flame.visible=false;car.add(flame);exhaustFlames.push(flame)}
 let steeringVisual=0;
 function loftMesh(parent,stations,color,rough=.38,metal=.18){
@@ -417,92 +417,13 @@ function configureCarGlassAndInterior(model,kind,dims){
  });
  console.info('Car glass pass',{kind,matchedMeshes:model.children.length,glassRule:'named/thin/rear-hatch'});
 }
-const modelUrl='https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa';
-const loadStatus=document.createElement('div');
- loadStatus.id='peugeot-load-status';
- loadStatus.textContent='در حال بارگذاری ماشین درگ بنفش…';
- loadStatus.style.cssText='position:fixed;top:12px;left:12px;z-index:9999;background:#07101ddd;color:white;padding:10px 14px;border:1px solid #ffffff44;border-radius:9px;font:12px Tahoma';
- document.body.appendChild(loadStatus);
- const loadingFill=document.querySelector('#loading-fill'),loadingPercent=document.querySelector('#loading-percent');
- let loadProgress=0,loadFinished=false;
- function showLoadProgress(value){loadProgress=Math.max(loadProgress,Math.min(99,Math.round(value)));if(loadingFill)loadingFill.style.width=loadProgress+'%';if(loadingPercent)loadingPercent.textContent=loadProgress.toLocaleString('fa-IR')+'٪';}
- function finishWithFallback(reason){
-  if(loadFinished)return;loadFinished=true;
-  console.warn('Using built-in fallback car:',reason);
-  car.visible=true;
-  if(loadingFill)loadingFill.style.width='100%';
-  if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
-  document.querySelector('#loading-copy').textContent='آماده‌سازی بازی…';
-  setTimeout(()=>{if(typeof window.__amirActivateGame==='function')window.__amirActivateGame();},650);
-  setTimeout(()=>loadStatus.remove(),1800);
- }
- const loadingFailsafe=setTimeout(()=>finishWithFallback('model loading exceeded 8 seconds; using built-in car'),8000);
- new GLTFLoader().load(modelUrl,gltf=>{
- const model=gltf.scene;
- model.updateMatrixWorld(true);
- let bounds=new THREE.Box3().setFromObject(model);
- const size=bounds.getSize(new THREE.Vector3());
- if(size.x>size.z) model.rotation.y=Math.PI/2;
- model.updateMatrixWorld(true);
- bounds.setFromObject(model);
- const dims=bounds.getSize(new THREE.Vector3());
- const scale=4.65/Math.max(dims.x,dims.z);
- model.scale.setScalar(scale);
- model.updateMatrixWorld(true);
- bounds.setFromObject(model);
- model.position.y-=bounds.min.y;
- model.position.x-=(bounds.min.x+bounds.max.x)/2;
- model.position.z-=(bounds.min.z+bounds.max.z)/2;
- const finalDims=bounds.getSize(new THREE.Vector3());
- // Force a reliable visible render: exported GLB textures/materials can be nearly black.
-  // Unlit materials avoid lighting, texture-alpha and damaged-material issues.
-  let bodyMeshCount=0,solidMeshCount=0,hiddenHelperCount=0;
-  model.traverse(obj=>{
-   if(obj.isLine||obj.isLineSegments||obj.isPoints){obj.visible=false;hiddenHelperCount++;return;}
-   if(!obj.isMesh)return;
-   obj.visible=true;
-   obj.frustumCulled=false;
-   if(obj.geometry){
-    obj.geometry.computeBoundingBox?.();
-    obj.geometry.computeBoundingSphere?.();
-    if(obj.geometry.attributes?.position && (!obj.geometry.attributes.normal || obj.geometry.attributes.normal.count!==obj.geometry.attributes.position.count)) obj.geometry.computeVertexNormals?.();
-   }
-   // Preserve the drag-racing model's embedded material and three textures.
-   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
-   for(const material of mats){if(material){material.side=THREE.DoubleSide;if(material.map)material.map.anisotropy=renderer.capabilities.getMaxAnisotropy();if(material.normalMap)material.normalMap.anisotropy=renderer.capabilities.getMaxAnisotropy();material.needsUpdate=true;}}
-   bodyMeshCount++;
-   solidMeshCount++;
-  });
-  console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount,dims:dims.toArray(),scale,modelUrl});
-  model.name='DRAG_RACING_MUSCLE_CAR';
-  purpleModel=model;model.visible=selectedCar==='purple';
-  car.add(model);
-  // Use the mirrors already included in the original Peugeot 206 model.
-  configureCarGlassAndInterior(model,'purple',finalDims);
-  if(solidMeshCount===0){
-   model.visible=false;
-   document.querySelector('#loading-copy').textContent='مدل ماشین درگ بنفش ناقص بارگذاری شد؛ بازی اجرا نشد.';
-   document.querySelector('#startscreen').classList.add('error');
-   loadStatus.textContent='مدل معتبر نیست؛ بدنهٔ اصلی پیدا نشد.';
-   return;
-  }
-  for(const part of proceduralCarParts){car.remove(part);part.geometry?.dispose?.();}
-  model.visible=selectedCar==='purple';
-  car.visible=true;
-  loadFinished=true;clearTimeout(loadingFailsafe);showLoadProgress(100);
-  loadStatus.textContent='ماشین درگ بنفش بارگذاری شد؛ ورود به بازی…';
-  document.querySelector('#loading-copy').textContent='ماشین درگ بنفش بارگذاری شد؛ ورود به بازی…';
-  setTimeout(()=>{if(typeof window.__amirActivateGame==='function')window.__amirActivateGame();},450);
-  setTimeout(()=>loadStatus.remove(),1800);
-  console.info('Drag Racing Muscle Car loaded',modelUrl);
-},event=>{
- if(event&&event.total>0){showLoadProgress(event.loaded/event.total*100);if(loadProgress>=99)finishWithFallback('model downloaded; entering game while 3D parsing continues');}
- else showLoadProgress(Math.min(94,loadProgress+2));
-},error=>{
- console.error('خطا در بارگذاری مدل ماشین درگ بنفش:',error);
- clearTimeout(loadingFailsafe);
- finishWithFallback(error?.message||'GLB load failed');
-});
+// Start immediately with the built-in procedural car. Do not block startup on the large remote GLB.
+purpleModel=car;
+car.visible=true;
+const loadingFill=document.querySelector('#loading-fill'),loadingPercent=document.querySelector('#loading-percent');
+if(loadingFill)loadingFill.style.width='100%';
+if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
+document.querySelector('#loading-copy').textContent='بازی آماده است';
 // Preserve the original procedural blue coupe as a separate selectable car.
 // Load the GT race car as its own selectable model.
 const gtrModelUrl='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/gt-race-car.glb';
@@ -953,6 +874,9 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  camera.lookAt(lookTarget);
  renderer.render(scene,camera)
 }
+car.visible=true;
+purpleModel=car;
+window.__amirActivateGame();
 animate();
 function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
