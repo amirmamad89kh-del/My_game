@@ -392,7 +392,7 @@ const loadStatus=document.createElement('div');
    return;
   }
   for(const part of proceduralCarParts){car.remove(part);part.geometry?.dispose?.();}
-  model.visible=true;
+  model.visible=selectedCar==='purple';
   car.visible=true;
   loadFinished=true;clearTimeout(loadingFailsafe);showLoadProgress(100);
   loadStatus.textContent='ماشین درگ بنفش بارگذاری شد؛ ورود به بازی…';
