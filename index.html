@@ -305,22 +305,38 @@ const loadStatus=document.createElement('div');
  model.position.x-=(bounds.min.x+bounds.max.x)/2;
  model.position.z-=(bounds.min.z+bounds.max.z)/2;
  // Cherry-red metallic exterior paint; keep glass, wheels and trim unchanged.
+  let opaqueBodyMeshes=0;
   model.traverse(obj=>{
    if(!obj.isMesh||!obj.material)return;
+   obj.visible=true;
    const mats=Array.isArray(obj.material)?obj.material:[obj.material];
    obj.material=mats.map(material=>{
     const label=((obj.name||'')+' '+(material.name||'')).toLowerCase();
-    if(/glass|window|windshield|tire|tyre|rubber|wheel|rim|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc/.test(label))return material;
+    const isGlass=/glass|window|windshield/.test(label);
+    const isTrim=/tire|tyre|rubber|wheel|rim|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc/.test(label);
     const painted=material.clone();
-    if(painted.color&&painted.color.isColor)painted.color.set(0x800020);
-    painted.metalness=.42;
-    painted.roughness=.3;
+    painted.side=THREE.DoubleSide;
+    painted.depthWrite=true;
+    painted.alphaTest=0;
+    if(isGlass){painted.transparent=true;painted.opacity=.22;}
+    else {
+     painted.transparent=false;
+     painted.opacity=1;
+     if(!isTrim){
+      opaqueBodyMeshes++;
+      if(painted.color&&painted.color.isColor)painted.color.set(0x800020);
+      painted.metalness=.42;
+      painted.roughness=.3;
+     }
+    }
     return painted;
    });
   });
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
-  proceduralCarParts.forEach(part=>car.remove(part));
+  // Keep the known-good body if the imported GLB contains only glass/trim meshes.
+  if(opaqueBodyMeshes>0)proceduralCarParts.forEach(part=>car.remove(part));
+  else console.warn('GLB body mesh not detected; keeping fallback car body');
   loadStatus.textContent='پژو ۲۰۶ بارگذاری شد';
   setTimeout(()=>loadStatus.remove(),2200);
   console.info('Peugeot 206 loaded',modelUrl);
@@ -344,7 +360,7 @@ hold(document.querySelector('#gas'),()=>gas=true,()=>gas=false);hold(document.qu
 const cameraMenu=document.querySelector("#camera-menu");
 const cameraSettings=document.querySelector("#camera-settings");
 cameraSettings.addEventListener("click",e=>{e.stopPropagation();cameraMenu.classList.toggle("open")});
-cameraMenu.querySelectorAll("[data-camera]").forEach(b=>b.addEventListener("click",()=>{cameraMode=b.dataset.camera;cameraSettings.textContent="دوربین: "+({chase:"پشت",hood:"کاپوت",interior:"داخل"}[cameraMode])+" ⚙";cameraMenu.classList.remove("open")}));
+cameraMenu.querySelectorAll("[data-camera]").forEach(b=>b.addEventListener("click",()=>{cameraMode=b.dataset.camera;if(cameraMode==='chase'){orbitYaw=0;orbitPitch=.30;orbitDistance=10.6}cameraSettings.textContent="دوربین: "+({chase:"پشت",hood:"کاپوت",interior:"داخل"}[cameraMode])+" ⚙";cameraMenu.classList.remove("open")}));
 document.addEventListener("click",e=>{if(!cameraMenu.contains(e.target)&&e.target!==cameraSettings)cameraMenu.classList.remove("open")});
 const gearButtons=[...document.querySelectorAll('.gear-option')];
 const gearGauge=document.querySelector('#gauge-gear');
@@ -364,6 +380,26 @@ addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.k
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0});
 const desiredCam=new THREE.Vector3(),lookTarget=new THREE.Vector3();
 const cameraAlpha=dt=>1-Math.exp(-9*dt);
+// Drag anywhere on the 3D view to orbit the camera freely around the car.
+let orbitYaw=0,orbitPitch=.30,orbitDistance=10.6,draggingCamera=false,lastPointerX=0,lastPointerY=0;
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!started||e.target.closest?.('button'))return;
+ draggingCamera=true;lastPointerX=e.clientX;lastPointerY=e.clientY;
+ try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!draggingCamera)return;
+ const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;
+ lastPointerX=e.clientX;lastPointerY=e.clientY;
+ orbitYaw-=dx*.008;
+ orbitPitch=THREE.MathUtils.clamp(orbitPitch+dy*.006,-.12,1.18);
+ cameraMode='orbit';
+});
+function stopCameraDrag(){draggingCamera=false}
+renderer.domElement.addEventListener('pointerup',stopCameraDrag);
+renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
+renderer.domElement.addEventListener('lostpointercapture',stopCameraDrag);
 function limitsSafe(g){return [60,90,120,190,250][Math.max(0,Math.min(4,g-1))]}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(started){
@@ -399,9 +435,15 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  }else if(cameraMode==='hood'){
   desiredCam.copy(car.localToWorld(new THREE.Vector3(0,1.62,1.18)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
- }else{
+ }else if(cameraMode==='interior'){
   desiredCam.copy(car.localToWorld(new THREE.Vector3(.49,1.55,-.02)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(.48,1.48,24)));
+ }else{
+  const cp=Math.cos(orbitPitch),sp=Math.sin(orbitPitch);
+  desiredCam.set(car.position.x+Math.sin(orbitYaw)*cp*orbitDistance,
+   car.position.y+1.05+sp*orbitDistance,
+   car.position.z-Math.cos(orbitYaw)*cp*orbitDistance);
+  lookTarget.set(car.position.x,1.0,car.position.z);
  }
  camera.position.copy(desiredCam);
  camera.lookAt(lookTarget);
