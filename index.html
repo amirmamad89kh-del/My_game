@@ -582,7 +582,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
 });
 // Fifth selectable car: Peugeot 206 GLB.
 const peugeot206Model=new THREE.Group();peugeot206Model.name='PEUGEOT_206';peugeot206Model.visible=false;car.add(peugeot206Model);
-const peugeot206Wheels=[]; // one independent pivot per wheel
+const peugeot206Wheels=[];const peugeot206FrontWheels=[]; // independent wheel pivots; front pair also steer
 const peugeot206Url='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb';
 new GLTFLoader().load(peugeot206Url,gltf=>{
  try{
@@ -909,6 +909,9 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   if(selectedCar==='peugeot206'&&peugeot206Wheels.length){
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
    for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
+    // Front wheels steer around their vertical axis; rear wheels only roll.
+    const steeringAngle=-steeringVisual*.48;
+    for(const wheel of peugeot206FrontWheels)wheel.rotation.y=steeringAngle;
   }
   // Keep the shadow camera centered on the moving car.
   
