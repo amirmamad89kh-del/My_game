@@ -33,7 +33,8 @@ jobs:
       - name: Package offline game assets
         run: |
           mkdir -p android/app/src/main/assets
-          cp index.html android/app/src/main/assets/index.html\n          cp 3d-city-downtown-9-high.glb android/app/src/main/assets/3d-city-downtown-9-high.glb
+          cp index.html android/app/src/main/assets/index.html
+          cp 3d-city-downtown-9-high.glb android/app/src/main/assets/3d-city-downtown-9-high.glb
           curl -fL https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js -o android/app/src/main/assets/three.module.js
           curl -fL https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js -o android/app/src/main/assets/GLTFLoader.js
           curl -fL https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa -o android/app/src/main/assets/drag-car.glb
