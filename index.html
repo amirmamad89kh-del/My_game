@@ -589,30 +589,25 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  });
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
   peugeot206Wheels.length=0;
-  // Color wheel sub-meshes, but do not animate individual pieces.
-  for(const item of wheelCandidates){
-   const mats=Array.isArray(item.obj.material)?item.obj.material:[item.obj.material];
-   for(const material of mats){if(!material)continue;const n=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(n)||/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(item.label);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;material.needsUpdate=true;}
-  }
-  // The GLB has four dedicated wheel assembly groups; fenders are separate siblings.
-  const wheelAssemblyPattern=/^steelwheel_01a_14x5_(fr|fl|rr|rl)$/i;
-  const wheelAssemblies=[];
-  model.traverse(obj=>{if(obj.isGroup&&wheelAssemblyPattern.test(String(obj.name||'')))wheelAssemblies.push(obj);});
-  for(const assembly of wheelAssemblies){
-   const wheelBox=new THREE.Box3().setFromObject(assembly);
+  // Rotate only the front-right wheel assembly. Leave all materials unchanged.
+  let singleWheel=null;
+  model.traverse(obj=>{
+   if(!singleWheel&&/^steelwheel_01a_14x5_fr$/i.test(String(obj.name||'')))singleWheel=obj;
+  });
+  if(singleWheel){
+   const wheelBox=new THREE.Box3().setFromObject(singleWheel);
    const wheelCenter=wheelBox.getCenter(new THREE.Vector3());
    const pivot=new THREE.Group();
-   pivot.name='PEUGEOT206_WHEEL_PIVOT_'+peugeot206Wheels.length;
+   pivot.name='PEUGEOT206_SINGLE_WHEEL_PIVOT';
    pivot.position.copy(model.worldToLocal(wheelCenter.clone()));
    model.add(pivot);
-   pivot.attach(assembly);
+   pivot.attach(singleWheel);
    peugeot206Wheels.push(pivot);
-  }
- configureCarGlassAndInterior(model,'peugeot206',finalDims);
+  } configureCarGlassAndInterior(model,'peugeot206',finalDims);
  window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.205,Math.max(.82,finalDims.y*.57),-finalDims.z*.105],target:[-finalDims.x*.205,Math.max(.76,finalDims.y*.53),finalDims.z*.50]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
- console.info('Peugeot 206 loaded',{meshCount,wheelCandidates:wheelCandidates.length,wheelAssemblies:wheelAssemblies.length,dimensions:finalDims.toArray()});
+ console.info('Peugeot 206 loaded',{meshCount,singleWheel:!!singleWheel,dimensions:finalDims.toArray()});
 },undefined,error=>{
  console.error('Peugeot 206 model failed to load',error);peugeot206Ready=false;peugeot206Model.visible=false;
  let warning=document.getElementById('car-load-notice');
