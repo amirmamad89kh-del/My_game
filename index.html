@@ -33,7 +33,7 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .gear-option.active{background:#d72d50;border-color:#ff9caf;box-shadow:0 0 12px #d72d5066}
 @media (orientation:portrait){body.force-landscape #gear-selector{right:max(12px,env(safe-area-inset-right))}}
 
-#startscreen{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#05070b url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2000&q=90') center 55%/cover no-repeat;text-align:center;padding:12px}
+#startscreen{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#05070b url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2000&q=90') center 55%/cover no-repeat;text-align:center;padding:12px}
 #startscreen:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#02050a88,#02050a55 45%,#02050acc)}
 .startcard{position:relative;width:min(86vw,560px);padding:16px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;backdrop-filter:none}
 .startcard h1,.loading-car,.loading-copy{display:none!important}
@@ -42,7 +42,7 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 #loading-percent{display:block;text-align:center;color:#fff;font:900 15px Tahoma,Arial,sans-serif;text-shadow:0 2px 8px #000;direction:ltr}
 
 #start{display:none}
-#mainmenu{display:none;position:fixed;inset:0;z-index:60;pointer-events:none;color:#fff}
+#mainmenu{display:block;position:fixed;inset:0;z-index:60;pointer-events:none;color:#fff}
 .menu-shade{position:absolute;inset:0;background:linear-gradient(90deg,#030609d9 0%,#03060955 42%,#03060918 70%,#03060988 100%),linear-gradient(0deg,#030609a8,transparent 35%,#03060955)}
 .menu-brand{position:absolute;top:clamp(20px,5vh,48px);left:clamp(22px,5vw,70px);direction:ltr;font-size:clamp(25px,4vw,48px);font-weight:1000;letter-spacing:2px;text-shadow:0 3px 20px #000}.menu-brand span{color:#bd2d62}.menu-subtitle{position:absolute;top:calc(clamp(20px,5vh,48px) + 52px);left:clamp(24px,5vw,72px);font-size:11px;letter-spacing:4px;color:#c3cbd3;direction:ltr}
 .menu-actions{position:absolute;left:clamp(20px,5vw,72px);top:50%;transform:translateY(-42%);display:flex;flex-direction:column;gap:13px;width:min(280px,42vw);pointer-events:auto}
