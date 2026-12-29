@@ -595,16 +595,26 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   for(const material of mats){
    if(!material)continue;
    if(isHeadLightGlass){
-    material.color?.set(0xf4faff);material.transparent=true;material.opacity=.18;
-    material.roughness=.025;material.metalness=0;material.envMapIntensity=1.8;material.depthWrite=false;
+    // Clear outer lens: keep the detailed reflector and bulb meshes visible behind it.
+    material.color?.set(0xffffff);material.transparent=true;material.opacity=.10;
+    material.roughness=.012;material.metalness=0;material.envMapIntensity=2.8;
+    material.depthWrite=false;material.side=THREE.DoubleSide;
    }
    else if(isHeadLight){
-    material.color?.set(0xffffff);if(material.emissive)material.emissive.set(0xffffff);
-    material.emissiveIntensity=.48;material.roughness=.12;material.metalness=.12;material.envMapIntensity=1.6;
+    // Preserve the GLB's original lamp textures and reflector detail.
+    material.color?.set(0xffffff);
+    if(material.emissive)material.emissive.set(0x000000);
+    material.emissiveIntensity=0;material.roughness=.075;
+    material.metalness=.42;material.envMapIntensity=2.8;
    }
    else if(isTailLight||rearPosition){material.color?.set(0xe00018);if(material.emissive)material.emissive.set(0x550008);material.emissiveIntensity=.45;}
    else if(isWheel){const materialLabel=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(materialLabel)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(objectName);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;}
-   else if(isBodyPaint){material.color?.set(0x858a90);material.metalness=.82;material.roughness=.075;material.envMapIntensity=2.5;}
+   else if(isBodyPaint){
+    // Glossy metallic graphite-silver with strong studio-environment reflections.
+    material.color?.set(0x858a90);material.metalness=.96;
+    material.roughness=.035;material.envMapIntensity=3.2;
+    if('clearcoat' in material){material.clearcoat=1;material.clearcoatRoughness=.025;}
+   }
    material.side=THREE.DoubleSide;const maxAniso=renderer.capabilities.getMaxAnisotropy();
    for(const tex of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap])if(tex)tex.anisotropy=maxAniso;
    material.needsUpdate=true;
