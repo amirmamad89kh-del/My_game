@@ -864,11 +864,12 @@ const cameraAlpha=dt=>1-Math.exp(-9*dt);
 // Drag anywhere on the 3D view to orbit the camera freely around the car.
 let orbitYaw=0,orbitPitch=.30,orbitDistance=10.6,draggingCamera=false,lastPointerX=0,lastPointerY=0;
 renderer.domElement.style.touchAction='none';
+let interiorDrag=false;
 renderer.domElement.addEventListener('pointerdown',e=>{
- // Allow free 360-degree orbit in the garage preview as well as during driving.
+ // Keep interior camera mode while dragging; orbit around the cabin viewpoint instead of switching outside.
  if((!started&&!garageGroup.visible)||e.target.closest?.('button'))return;
- draggingCamera=true;lastPointerX=e.clientX;lastPointerY=e.clientY;
- cameraMode='orbit';
+ draggingCamera=true;interiorDrag=cameraMode==='interior';lastPointerX=e.clientX;lastPointerY=e.clientY;
+ if(interiorDrag){orbitYaw=0;orbitPitch=0;}else cameraMode='orbit';
  try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}
 });
 renderer.domElement.addEventListener('pointermove',e=>{
@@ -876,8 +877,8 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;
  lastPointerX=e.clientX;lastPointerY=e.clientY;
  orbitYaw+=dx*.008;
- orbitPitch=THREE.MathUtils.clamp(orbitPitch+dy*.006,-.12,1.18);
- cameraMode='orbit';
+ orbitPitch=THREE.MathUtils.clamp(orbitPitch+dy*.006,interiorDrag?-.65:-.12,interiorDrag?.65:1.18);
+ if(!interiorDrag)cameraMode='orbit';
 });
 function stopCameraDrag(){draggingCamera=false}
 renderer.domElement.addEventListener('pointerup',stopCameraDrag);
@@ -928,8 +929,11 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
  }else if(cameraMode==='interior'){
   const cabin=(window.__amirInteriorCameras&&window.__amirInteriorCameras[selectedCar])||(window.__amirInteriorCamera)||{position:[-.28,1.2,-.35],target:[-.28,1.1,1.8]};
-  desiredCam.copy(car.localToWorld(new THREE.Vector3(...cabin.position)));
-  lookTarget.copy(car.localToWorld(new THREE.Vector3(...cabin.target)));
+  const cabinTarget=new THREE.Vector3(...cabin.target);
+  const cabinOffset=new THREE.Vector3(...cabin.position).sub(cabinTarget);
+  if(interiorDrag){cabinOffset.applyAxisAngle(new THREE.Vector3(0,1,0),orbitYaw);cabinOffset.applyAxisAngle(new THREE.Vector3(1,0,0),orbitPitch);}
+  desiredCam.copy(car.localToWorld(cabinTarget.clone().add(cabinOffset)));
+  lookTarget.copy(car.localToWorld(cabinTarget));
  }else{
   const cp=Math.cos(orbitPitch),sp=Math.sin(orbitPitch);
   desiredCam.set(car.position.x+Math.sin(orbitYaw)*cp*orbitDistance,
