@@ -304,38 +304,47 @@ const loadStatus=document.createElement('div');
  model.position.y-=bounds.min.y;
  model.position.x-=(bounds.min.x+bounds.max.x)/2;
  model.position.z-=(bounds.min.z+bounds.max.z)/2;
- // Cherry-red metallic exterior paint; keep glass, wheels and trim unchanged.
-  let bodyMeshCount=0;
+ // Repair GLB rendering: hide exported helper wireframe objects, keep solid car surfaces.
+  let bodyMeshCount=0,solidMeshCount=0,hiddenHelperCount=0;
   model.traverse(obj=>{
-   if(!obj.isMesh||!obj.material)return;
+   if(obj.isLine||obj.isLineSegments||obj.isPoints){
+    obj.visible=false;hiddenHelperCount++;return;
+   }
+   if(!obj.isMesh)return;
    obj.visible=true;
+   obj.frustumCulled=false;
    const mats=Array.isArray(obj.material)?obj.material:[obj.material];
    const objectLabel=((obj.name||'')+' '+(obj.parent?.name||'')).toLowerCase();
    obj.material=mats.map(material=>{
-    const label=(objectLabel+' '+(material.name||'')).toLowerCase();
+    const materialName=(material.name||'').toLowerCase();
+    const label=objectLabel+' '+materialName;
     const isGlass=/glass|window|windshield/.test(label);
-    // Match "rim" as a complete material token; do not mistake "prim" for a wheel rim.
-    const isTrim=/tire|tyre|rubber|wheel|(^|[_\\s-])rim([_\\s-]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo/.test(label);
-    const isBody=/body|fender|hood|door|bumper|tailgate/.test(label);
+    const isTrim=/tire|tyre|rubber|wheel|(^|[^a-z])rim([^a-z]|$)|chrome|light|lamp|interior|seat|dashboard|mirror|grille|plastic|brake|disc|engine|carpet|speedo/.test(label);
+    const isBody=/body__prim|body|fender|hood|door|bumper|tailgate/.test(label)&&!isTrim;
     const painted=material.clone();
     painted.side=THREE.DoubleSide;
-    painted.depthWrite=true;
+    painted.transparent=false;
+    painted.opacity=1;
     painted.alphaTest=0;
-    if(isGlass){painted.transparent=true;painted.opacity=.28;}
-    else {
-     painted.transparent=false;
-     painted.opacity=1;
-     if(isBody&&!isTrim){
-      bodyMeshCount++;
-      if(painted.color&&painted.color.isColor)painted.color.set(0x800020);
-      if(painted.emissive&&painted.emissive.isColor)painted.emissive.set(0x100004);
-      painted.metalness=.28;
-      painted.roughness=.38;
-     }
+    painted.depthWrite=true;
+    painted.wireframe=false;
+    if(isGlass){
+     painted.transparent=true;
+     painted.opacity=.30;
+     painted.depthWrite=false;
+    }else if(isBody){
+     bodyMeshCount++;
+     if(painted.color?.isColor)painted.color.setHex(0x800020);
+     if(painted.emissive?.isColor)painted.emissive.setHex(0x100004);
+     painted.metalness=.28;
+     painted.roughness=.38;
+     obj.renderOrder=2;
     }
     return painted;
    });
+   solidMeshCount++;
   });
+  console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount});
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
   // Keep the known-good body if the imported GLB contains only glass/trim meshes.
