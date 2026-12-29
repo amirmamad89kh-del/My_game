@@ -347,10 +347,15 @@ const loadStatus=document.createElement('div');
   console.info('GLB render diagnostics',{bodyMeshCount,solidMeshCount,hiddenHelperCount});
   model.name='PEUGEOT_206_CHERRY';
   car.add(model);
-  // Keep the known-good body if the imported GLB contains only glass/trim meshes.
-  if(bodyMeshCount>0)proceduralCarParts.forEach(part=>car.remove(part));
-  else {model.visible=false;console.warn('GLB body mesh not detected; keeping fallback car body');}
-  loadStatus.textContent=bodyMeshCount>0?'پژو ۲۰۶ بارگذاری شد':'مدل ۲۰۶ ناقص است؛ بدنه جایگزین نمایش داده می‌شود';
+  // Never remove the built-in car until the imported model is visually verified.
+  // This prevents a malformed/invisible GLB from making the whole vehicle disappear.
+  if(bodyMeshCount===0){
+   model.visible=false;
+   console.warn('GLB body mesh not detected; keeping fallback car body');
+  }else{
+   console.warn('GLB body meshes detected; fallback retained as a visibility safety net');
+  }
+  loadStatus.textContent=bodyMeshCount>0?'مدل ۲۰۶ بارگذاری شد؛ بدنهٔ پشتیبان فعال است':'مدل ۲۰۶ ناقص است؛ بدنهٔ پشتیبان نمایش داده می‌شود';
   setTimeout(()=>loadStatus.remove(),2200);
   console.info('Peugeot 206 loaded',modelUrl);
 },undefined,error=>{
