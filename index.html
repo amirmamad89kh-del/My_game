@@ -366,7 +366,8 @@ function configureCarGlassAndInterior(model,kind,dims){
   const next=materials.map(source=>{
    if(!source)return source;
    const namedGlass=glassName.test(objectName+' '+String(source.name||''));
-   if(namedGlass||thinWindowSurface){
+   const isLampLens=/head.?light|headlamp|tail.?light|taillight|rear.?lamp|hatch_headlightglass/i.test(objectName+' '+String(source.name||''));
+   if((namedGlass||thinWindowSurface)&&!isLampLens){
     // Clone to avoid making the body transparent when a GLB shares materials.
     const material=source.clone();
     material.transparent=true;
@@ -642,8 +643,10 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   let parentNames='';for(let parent=obj.parent;parent;parent=parent.parent)parentNames+=' '+String(parent.name||'').toLowerCase();
   const isHeadLight=/head.?light|front.?light|headlamp|چراغ.?جلو/.test(label)||/hatch_headlight_[lr]/.test(objectName+' '+parentNames);
   const isHeadLightGlass=/hatch_headlightglass_[lr]/.test(objectName+' '+parentNames);
-  const isTailLight=/tail.?light|rear.?light|back.?light|taillight|rear.?lamp|tail.?lamp|چراغ.?عقب/.test(label);
+  const isTailLight=/tail.?light|rear.?light|back.?light|taillight|rear.?lamp|tail.?lamp|چراغ.?عقب/.test(label+' '+parentNames);
   const rearPosition=center.z<minZ+finalDims.z*.24&&center.y>minY+finalDims.y*.25&&center.y<minY+finalDims.y*.78&&Math.abs(center.x)>finalDims.x*.20;
+  // Fallback for rear lamp meshes whose GLB names do not contain "tail light".
+  const isRearLamp=isTailLight||(rearPosition&&sz.x<finalDims.x*.34&&sz.y<finalDims.y*.22&&sz.z<finalDims.z*.18);
   const isBodyPaint=/body|paint|car.?shell|exterior| кузов/.test(label);
   for(const material of mats){
    if(!material)continue;
@@ -660,12 +663,11 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
     material.emissiveIntensity=0;material.roughness=.075;
     material.metalness=.42;material.envMapIntensity=2.8;
    }
-   else if(isTailLight){
-    // Red tint is restricted to explicitly named rear-lamp meshes only.
-    // Front lamps and their clear outer lenses must never inherit this color.
+   else if(isRearLamp){
+    // Tint only the rear lamp housing/lens, never the front headlamps.
     material.color?.set(0xc51d2b);material.transparent=true;
-    material.opacity=.82;material.roughness=.24;material.metalness=.08;
-    if(material.emissive)material.emissive.set(0x240307);material.emissiveIntensity=.12;
+    material.opacity=.90;material.roughness=.20;material.metalness=.04;
+    if(material.emissive)material.emissive.set(0x35050a);material.emissiveIntensity=.18;
    }
    else if(isWheel){const materialLabel=String(material.name||'').toLowerCase();const rim=/rim|hub|alloy|disk|spoke|wheel.?metal|ff828282|رینگ|پره/.test(materialLabel)||/rim|hub|alloy|disk|spoke|ff828282|رینگ|پره/.test(objectName);material.color?.set(rim?0xffffff:0x111111);material.roughness=rim?.32:.96;material.metalness=rim?.72:.01;}
    else if(isBodyPaint){
@@ -703,7 +705,8 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    pivot.attach(wheelAssembly);
    peugeot206Wheels.push(pivot);
   } configureCarGlassAndInterior(model,'peugeot206',finalDims);
- window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.205,Math.max(.82,finalDims.y*.57),-finalDims.z*.105],target:[-finalDims.x*.205,Math.max(.76,finalDims.y*.53),finalDims.z*.50]};
+ // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
+ window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.285,Math.max(.88,finalDims.y*.61),-finalDims.z*.015],target:[-finalDims.x*.285,Math.max(.82,finalDims.y*.59),finalDims.z*.68]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
