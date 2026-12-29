@@ -130,8 +130,9 @@ for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++){
 // Sculpted compact-hatch body: lofted cross-sections create curved shoulders,
  // tapered nose, rounded rear and a sloped cabin instead of box primitives.
 const car=new THREE.Group();scene.add(car);
+let steeringVisual=0;
 function loftMesh(parent,stations,color,rough=.38,metal=.18){
- const verts=[],indices=[],rings=12;
+ const verts=[],indices=[],rings=16;
  for(const s of stations){
   const {z,bottom,shoulder,top,baseY=.38,shoulderY=.94,topY=1.02,roofY=1.02}=s;
   for(let j=0;j<rings;j++){
@@ -151,7 +152,7 @@ function loftMesh(parent,stations,color,rough=.38,metal=.18){
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,side:THREE.DoubleSide}));m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
 function curvedPanel(parent,z0,z1,width0,width1,y0,y1,color,rough=.3){
- const verts=[],idx=[],nx=8,nz=12;
+ const verts=[],idx=[],nx=12,nz=16;
  for(let j=0;j<=nz;j++){const t=j/nz,z=THREE.MathUtils.lerp(z0,z1,t),w=THREE.MathUtils.lerp(width0,width1,t),y=THREE.MathUtils.lerp(y0,y1,t);
   for(let i=0;i<=nx;i++){const u=i/nx*2-1;verts.push(u*w,y+.055*(1-u*u),z)}
  }
@@ -198,10 +199,11 @@ box(car,.30,.075,.035,0x8c979d,0,1.12,.73,.38,.35);
 box(car,.26,.055,.025,0x15191d,0,1.04,.735,.42,.3);
 for(const x of [-.16,.16])box(car,.12,.055,.025,0x9ca7ac,x,1.22,.735,.35,.55);
 for(let i=0;i<3;i++){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,16),trimMat);knob.rotation.x=Math.PI/2;knob.position.set((i-1)*.105,1.10,.755);car.add(knob)}
-const steering=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,10,32),mat(0x111418,.55,.3));
-steering.position.set(-.58,1.34,.38);steering.rotation.x=.12;car.add(steering);
-const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.06,20),trimMat);hub.rotation.x=Math.PI/2;hub.position.set(-.58,1.34,.40);car.add(hub);
-for(let a=0;a<3;a++){const spoke=box(car,.035,.22,.035,0x9ba2a6,-.58,1.34,.39,.45,.5);spoke.rotation.z=a*Math.PI*2/3}
+const steeringAssembly=new THREE.Group();steeringAssembly.position.set(-.58,1.34,.38);car.add(steeringAssembly);
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,12,40),mat(0x111418,.48,.42));
+steering.rotation.x=.12;steeringAssembly.add(steering);
+const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.06,24),trimMat);hub.rotation.x=Math.PI/2;hub.position.z=.02;steeringAssembly.add(hub);
+for(let a=0;a<3;a++){const spoke=box(steeringAssembly,.035,.22,.035,0x9ba2a6,0,0,.01,.4,.55);spoke.rotation.z=a*Math.PI*2/3}
 box(car,.18,.12,.26,0x30343a,-.58,1.05,.14,.8);
 for(const side of [-1,1]){
  const visor=box(car,.48,.045,.20,0x34383b,side*.39,1.91,.56,.95);visor.rotation.x=-.12;
@@ -247,10 +249,10 @@ for(const side of [-1,1]){
  tail.position.set(side*.67,.84,-2.08);car.add(tail);
  // Rounded wheel arch lips and detailed alloy wheels.
  for(const z of [-1.34,1.34]){
-  const tire=new THREE.Mesh(new THREE.TorusGeometry(.48,.12,12,32,Math.PI),mat(0x17191c,.94));tire.rotation.set(Math.PI/2,0,side===1?Math.PI:0);tire.position.set(side*.99,.47,z);car.add(tire);
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(.48,.12,14,40),mat(0x17191c,.94));tire.rotation.set(0,Math.PI/2,0);tire.position.set(side*.99,.47,z);car.add(tire);
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.31,32),mat(0x17191c,.92));wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.02,.47,z);wheel.castShadow=true;car.add(wheel);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.325,24),mat(0xb9c2ca,.25,.82));rim.rotation.z=Math.PI/2;rim.position.set(side*1.02,.47,z);car.add(rim);
-  for(let spoke=0;spoke<5;spoke++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.055,.34,.035),mat(0xd5dce2,.24,.8));bar.position.set(side*1.19,.47,z);bar.rotation.set(0,0,spoke*Math.PI/5);car.add(bar)}
+  for(let spoke=0;spoke<5;spoke++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.055,.34,.035),mat(0xd5dce2,.24,.8));bar.position.set(side*1.19,.47,z);bar.rotation.set(0,spoke*Math.PI/5,Math.PI/2);car.add(bar)}
  }
 }
 
@@ -316,6 +318,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   shiftTimer=Math.max(0,shiftTimer-dt);
   const direction=gearMode==='R'?-1:1;
   const steerInput=steer||(left?-1:right?1:0);
+  steeringVisual=THREE.MathUtils.damp(steeringVisual,steerInput,7.5,dt);
+  steeringAssembly.rotation.z=-steeringVisual*.72;
   if(speed>1)heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
   const distance=direction*speed/3.6*dt*2.15;
   car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
@@ -335,8 +339,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   desiredCam.copy(car.localToWorld(new THREE.Vector3(0,1.62,1.18)));
   lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.35,22)));
  }else{
-  desiredCam.copy(car.localToWorld(new THREE.Vector3(-.34,1.57,.05)));
-  lookTarget.copy(car.localToWorld(new THREE.Vector3(0,1.48,24)));
+  desiredCam.copy(car.localToWorld(new THREE.Vector3(-.49,1.55,-.02)));
+  lookTarget.copy(car.localToWorld(new THREE.Vector3(-.48,1.48,24)));
  }
  camera.position.copy(desiredCam);
  camera.lookAt(lookTarget);
