@@ -1370,6 +1370,6 @@ if(failedAssets.length){
  else document.querySelector('#loading-copy').textContent='خطا در ورود به گاراژ؛ پیام خطا را بررسی کن.';
 }
 animate();
-function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale))}
+function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale));motionTarget.setSize(Math.max(1,Math.floor(w*Math.min(devicePixelRatio||1,renderScale)*.85)),Math.max(1,Math.floor(h*Math.min(devicePixelRatio||1,renderScale)*.85)))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
 </script></body></html>
