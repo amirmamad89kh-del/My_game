@@ -98,6 +98,68 @@ button:active{filter:brightness(1.35)}
 @media (orientation: landscape) {
   #startscreen .loading-track { width: min(72vw, 520px); }
 }
+
+/* Final loading-screen visibility and orientation override */
+#startscreen {
+  z-index: 9999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+#startscreen .startcard {
+  display: block !important;
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: min(86vw, 560px) !important;
+  max-width: 90vw !important;
+  padding: 14px !important;
+  text-align: center !important;
+}
+#startscreen #loading-status,
+#startscreen .loading-track,
+#startscreen #loading-percent {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#startscreen .loading-track {
+  width: min(82vw, 500px) !important;
+  height: 13px !important;
+  margin: 8px auto !important;
+}
+#startscreen #loading-status {
+  width: min(86vw, 520px) !important;
+  min-height: 24px !important;
+  color: #fff !important;
+}
+#startscreen #loading-percent {
+  color: #fff !important;
+  min-height: 22px !important;
+}
+@media (orientation: portrait) {
+  #startscreen {
+    width: 100dvh !important;
+    height: 100vw !important;
+    top: calc((100dvh - 100vw) / 2) !important;
+    left: calc((100vw - 100dvh) / 2) !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: rotate(90deg) !important;
+    transform-origin: center center !important;
+  }
+  #startscreen .startcard {
+    width: min(78dvh, 560px) !important;
+    max-width: 86dvh !important;
+  }
+  #startscreen .loading-track {
+    width: min(72dvh, 500px) !important;
+  }
+  #startscreen #loading-status {
+    width: min(78dvh, 520px) !important;
+  }
+}
+
 </style>
 <script>
 if('serviceWorker' in navigator){
