@@ -298,10 +298,7 @@ cityMap.traverse(obj=>{
 });
 for(const node of trafficNodes){if(node.parent)node.parent.remove(node);}
 console.info('Individually named city traffic nodes removed',trafficNodes.length);
-cityMap.traverse(obj=>{
- if(trafficPattern.test(obj.name||'')){let root=obj;while(root.parent&&root.parent!==cityMap)root=root.parent;trafficRoots.add(root);}
-});
-for(const root of trafficRoots){if(root.parent)root.parent.remove(root);}
+// Parent-group traffic deletion removed: preserve the complete city scene.
 cityMap.traverse(obj=>{
   if(obj.isMesh){
    obj.castShadow=true;obj.receiveShadow=true;obj.frustumCulled=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of mats){if(material.map){material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);material.map.needsUpdate=true;}if(material.normalMap){material.normalMap.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);material.normalMap.needsUpdate=true;}}}
