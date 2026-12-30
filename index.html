@@ -201,11 +201,12 @@ const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,180,1800);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,3000);
 const isMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const renderer=new THREE.WebGLRenderer({antialias:!isMobileGPU,powerPreference:'high-performance'});
-const renderScale=isMobileGPU?1.5:1.75;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+// High-detail quality preset: prioritise image clarity and lighting over download/render size.
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',precision:'highp'});
+const renderScale=isMobileGPU?2:2.25;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
-const sun=new THREE.DirectionalLight(0xffe1b4,2.25);sun.position.set(-45,85,35);sun.castShadow=false;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe1b4,2.35);sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(isMobileGPU?2048:3072,isMobileGPU?2048:3072);sun.shadow.camera.left=-650;sun.shadow.camera.right=650;sun.shadow.camera.top=650;sun.shadow.camera.bottom=-650;sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;scene.add(sun);
 // Soft studio reflection environment for metallic car paint and clear headlamp lenses.
 const carStudioCanvas=document.createElement('canvas');carStudioCanvas.width=1024;carStudioCanvas.height=512;
 const carStudioCtx=carStudioCanvas.getContext('2d');
@@ -221,7 +222,7 @@ carStudioEnvironment.mapping=THREE.EquirectangularReflectionMapping;
 carStudioEnvironment.colorSpace=THREE.SRGBColorSpace;
 carStudioEnvironment.needsUpdate=true;scene.environment=carStudioEnvironment;
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-function noiseTexture(size=256,rough=false){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=rough?'#b8b8b8':'#555';x.fillRect(0,0,size,size);for(let octave=0;octave<4;octave++){const step=[32,12,4,1][octave],alpha=[.22,.16,.12,.08][octave];for(let y=0;y<size;y+=step)for(let z=0;z<size;z+=step){const n=Math.floor(90+Math.random()*165);x.globalAlpha=alpha;x.fillStyle='rgb('+n+','+n+','+n+')';x.fillRect(z,y,step,step)}}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=4;t.colorSpace=rough?THREE.NoColorSpace:THREE.SRGBColorSpace;return t}
+function noiseTexture(size=1024,rough=false){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=rough?'#b8b8b8':'#555';x.fillRect(0,0,size,size);for(let octave=0;octave<4;octave++){const step=[32,12,4,1][octave],alpha=[.22,.16,.12,.08][octave];for(let y=0;y<size;y+=step)for(let z=0;z<size;z+=step){const n=Math.floor(90+Math.random()*165);x.globalAlpha=alpha;x.fillStyle='rgb('+n+','+n+','+n+')';x.fillRect(z,y,step,step)}}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=4;t.colorSpace=rough?THREE.NoColorSpace:THREE.SRGBColorSpace;return t}
 const asphalt=new THREE.MeshStandardMaterial({color:0x62676b,map:noiseTexture(256),roughness:.97,roughnessMap:noiseTexture(256,true)});
 const sidewalkMat=mat(0x999b96),lineMat=mat(0xe9e1c9,.8),grassMat=mat(0x58724e);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),grassMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
@@ -273,7 +274,7 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  cityMap.updateMatrixWorld(true);
  cityMap.traverse(obj=>{
   if(obj.isMesh){
-   obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;
+   obj.castShadow=true;obj.receiveShadow=true;obj.frustumCulled=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of mats){if(material.map){material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);material.map.needsUpdate=true;}if(material.normalMap){material.normalMap.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);material.normalMap.needsUpdate=true;}}}
   }
  });
  // Build conservative static collision bounds for buildings, walls and raised city objects.
