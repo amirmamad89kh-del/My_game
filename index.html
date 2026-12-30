@@ -905,6 +905,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 }
 car.visible=true;
 purpleModel=car;
+// Re-apply the selected vehicle after all car groups and UI handlers exist.
+// This guarantees the default garage vehicle is visible on first entry.
+selectCar(selectedCar||'purple');
+car.updateMatrixWorld(true);
 const garageActivated=window.__amirActivateGame();
 if(garageActivated){
  if(loadingFill)loadingFill.style.width='100%';
