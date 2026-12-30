@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  test-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -23,28 +23,47 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate game scripts and local 3D assets
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate HTML and JavaScript
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script(?![^>]*type="importmap")[^>]*>([\s\S]*?)</script>', html, re.I)
-          if len(scripts) < 2:
-              raise SystemExit("Expected the boot script and the game module")
-          Path("/tmp/amir-boot.js").write_text(scripts[0], encoding="utf-8")
-          Path("/tmp/amir-game.mjs").write_text(scripts[1], encoding="utf-8")
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>', html, re.I)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected exactly one self-contained game script; found {len(scripts)}")
+          Path("/tmp/amir-game.js").write_text(scripts[0], encoding="utf-8")
           ids = re.findall(r'\bid="([^"]+)"', html)
           duplicates = sorted({item for item in ids if ids.count(item) > 1})
           if duplicates:
               raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
-          for asset in ("3d-city-downtown-9-high.glb", "peugeot-206(1).glb"):
-              if not Path(asset).is_file():
-                  raise SystemExit("Missing local asset: " + asset)
-          print("HTML ids and local 3D assets validated")
+          required = ["app", "view", "menu", "enter", "garage", "hud", "speed", "menuBtn"]
+          missing = [item for item in required if item not in ids]
+          if missing:
+              raise SystemExit("Missing required game elements: " + ", ".join(missing))
+          if re.search(r'<script[^>]+\bsrc=', html, re.I):
+              raise SystemExit("External script dependency found")
+          print("HTML structure and standalone runtime validated")
           PY
-          node --check /tmp/amir-boot.js
-          node --check /tmp/amir-game.mjs
+          node --check /tmp/amir-game.js
+      - name: Install browser test runner
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run real-browser smoke test
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/amir-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/smoke.mjs
       - name: Configure and enable Pages
         uses: actions/configure-pages@v5
         with:
