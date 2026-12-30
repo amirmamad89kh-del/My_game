@@ -343,9 +343,68 @@ const badge=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xc5cbd0,.24
 badge.position.set(0,.69,2.205);badge.scale.set(1,.72,.3);car.add(badge);
 const spoiler=box(car,1.42,.075,.18,0x111318,0,1.12,-1.91,.3,.2);
 const proceduralCarParts=[...car.children];
-// Second selectable vehicle: blue Chevrolet Camaro-style coupe, kept under the same
-// vehicle root so steering, driving physics, camera and nitro work for both cars.
-let selectedCar='purple',purpleModel=null;
+// Restore the original detailed purple drag-racing car instead of using the
+// low-detail procedural placeholder as the permanent purple vehicle.
+let selectedCar='purple',purpleReady=false;
+const purpleModel=new THREE.Group();
+purpleModel.name='PURPLE_DRAG_CAR';
+purpleModel.visible=false;
+car.add(purpleModel);
+const purpleModelUrl='https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa';
+new GLTFLoader().load(purpleModelUrl,gltf=>{
+ try{
+  const model=gltf.scene;
+  model.updateMatrixWorld(true);
+  let bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  if(size.x>size.z)model.rotation.y=Math.PI/2;
+  model.updateMatrixWorld(true);
+  bounds.setFromObject(model);
+  const dims=bounds.getSize(new THREE.Vector3());
+  model.scale.setScalar(4.65/Math.max(dims.x,dims.z));
+  model.updateMatrixWorld(true);
+  bounds.setFromObject(model);
+  model.position.y-=bounds.min.y;
+  model.position.x-=(bounds.min.x+bounds.max.x)/2;
+  model.position.z-=(bounds.min.z+bounds.max.z)/2;
+  let meshCount=0;
+  model.traverse(obj=>{
+   if(obj.isLine||obj.isLineSegments||obj.isPoints){obj.visible=false;return;}
+   if(!obj.isMesh)return;
+   meshCount++;
+   obj.visible=true;
+   obj.frustumCulled=false;
+   if(obj.geometry){
+    obj.geometry.computeBoundingBox?.();
+    obj.geometry.computeBoundingSphere?.();
+    if(obj.geometry.attributes?.position&&(!obj.geometry.attributes.normal||obj.geometry.attributes.normal.count!==obj.geometry.attributes.position.count))obj.geometry.computeVertexNormals?.();
+   }
+   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+   for(const material of materials)if(material){
+    material.side=THREE.DoubleSide;
+    const aniso=renderer.capabilities.getMaxAnisotropy();
+    if(material.map)material.map.anisotropy=aniso;
+    if(material.normalMap)material.normalMap.anisotropy=aniso;
+    material.needsUpdate=true;
+   }
+  });
+  if(!meshCount)throw new Error('Purple GLB has no visible meshes');
+  model.name='DRAG_RACING_MUSCLE_CAR';
+  purpleModel.add(model);
+  purpleReady=true;
+  proceduralCarParts.forEach(part=>part.visible=false);
+  purpleModel.visible=selectedCar==='purple';
+  console.info('Original purple drag car restored',{meshCount,dimensions:dims.toArray()});
+  if(typeof selectCar==='function')selectCar(selectedCar);
+ }catch(err){
+  console.error('Purple car processing failed',err);
+ }
+},undefined,error=>{
+ console.error('Original purple drag car failed to load',error);
+});
+ // Second selectable vehicle: blue Chevrolet Camaro-style coupe, kept under the same
+// vehicle root so steering, driving physics, camera and nitro work for all cars.
+
 let gtrReady=false,blueCustomReady=false,peugeot206Ready=false;const camaroModel=new THREE.Group();camaroModel.name='GT_RACE_CAR';camaroModel.visible=false;car.add(camaroModel);
 const camBlue=0x0878d8,camDark=0x101820,camGlass=0x102536;
 box(camaroModel,1.94,.56,4.22,camBlue,0,.78,0,.25,.48);
@@ -770,7 +829,10 @@ let started=false,gas=false,brake=false,left=false,right=false,drifting=false,ni
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
 const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=>{try{if(started)return true;car.visible=true;document.body.classList.add('force-landscape');startScreen.style.setProperty('display','none','important');mainMenu.style.setProperty('display','block','important');garageGroup.visible=true;city.visible=false;ground.visible=false;document.querySelector('#hud').style.display='none';car.position.set(0,0,0);car.rotation.set(0,0,0);cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;resizeGame();amirBoot.activated=true;console.info('AMIR DRIVE startup: garage activated');return true}catch(activationError){console.error('AMIR DRIVE activation failed',activationError);const msg=document.createElement('div');msg.textContent='خطای ورود به گاراژ: '+(activationError?.message||'نامشخص');msg.style.cssText='position:fixed;z-index:99999;top:10px;left:10px;right:10px;padding:12px;background:#8b1028;color:white;font:14px Tahoma;border-radius:8px';document.body.appendChild(msg);return false}};function enterCity(){started=true;mainMenu.style.display='none';garageGroup.visible=false;city.visible=true;ground.visible=true;document.querySelector('#hud').style.display='block';cameraMode='chase';orbitYaw=0;orbitPitch=.30;orbitDistance=10.6;car.position.set(0,0,0);car.rotation.set(0,0,0);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}resizeGame()}document.querySelector('#enter-city').addEventListener('click',enterCity);document.querySelector('#choose-car').addEventListener('click',()=>document.querySelector('#car-picker').classList.toggle('open'));document.querySelector('#close-picker').addEventListener('click',()=>document.querySelector('#car-picker').classList.remove('open'));function selectCar(kind){
  selectedCar=kind;
- if(purpleModel)purpleModel.visible=kind==='purple';
+ // The low-detail built-in body is only a temporary fallback while the
+ // original purple GLB is loading; never leave it visible over another car.
+ proceduralCarParts.forEach(part=>part.visible=kind==='purple'&&!purpleReady);
+ purpleModel.visible=kind==='purple'&&purpleReady;
  camaroModel.visible=kind==='camaro'&&gtrReady;
  blueCustomModel.visible=kind==='bluecustom'&&blueCustomReady;
  peugeot206Model.visible=kind==='peugeot206'&&peugeot206Ready;
@@ -778,9 +840,9 @@ const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=
  Object.values(choices).forEach(id=>document.getElementById(id)?.classList.remove('active'));
  document.getElementById(choices[kind])?.classList.add('active');
  document.querySelector('#car-picker').classList.remove('open');
- const ready=kind==='purple'?!!purpleModel:kind==='camaro'?gtrReady:kind==='bluecustom'?blueCustomReady:peugeot206Ready;
+ const ready=kind==='purple'?purpleReady:kind==='camaro'?gtrReady:kind==='bluecustom'?blueCustomReady:peugeot206Ready;
  if(!ready){
-  const names={camaro:'GT Race Car',bluecustom:'Blue Custom',peugeot206:'Peugeot 206'};
+  const names={purple:'ماشین درگ بنفش',camaro:'GT Race Car',bluecustom:'Blue Custom',peugeot206:'Peugeot 206'};
   let notice=document.getElementById('car-load-notice');
   if(!notice){notice=document.createElement('div');notice.id='car-load-notice';notice.style.cssText='position:fixed;top:52px;left:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px Tahoma';document.body.appendChild(notice)}
   notice.textContent='مدل '+(names[kind]||'ماشین')+' هنوز بارگذاری نشده؛ اتصال و فایل مدل را بررسی می‌کنم.';
@@ -904,7 +966,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  renderer.render(scene,camera)
 }
 car.visible=true;
-purpleModel=car;
 // Re-apply the selected vehicle after all car groups and UI handlers exist.
 // This guarantees the default garage vehicle is visible on first entry.
 selectCar(selectedCar||'purple');
