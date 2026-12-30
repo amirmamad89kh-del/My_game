@@ -739,7 +739,7 @@ const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
 let started=false,gas=false,brake=false,left=false,right=false,drifting=false,nitroHeld=false,nitroUnlocked=false,speed=0,score=0,steer=0,heading=0,gearMode='D',autoGear=1,shiftTimer=0,rpmNow=850,cameraMode='chase',clock=new THREE.Clock();const upgrades={speed:0,body:0,gear:0,accel:0,tires:0,nitro:1};
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
-const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=>{if(started||!car.visible)return;document.body.classList.add('force-landscape');startScreen.style.display='none';mainMenu.style.display='block';garageGroup.visible=true;city.visible=false;ground.visible=false;document.querySelector('#hud').style.display='none';car.position.set(0,0,0);car.rotation.set(0,0,0);cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;try{resizeGame()}catch(layoutError){console.error('Initial menu resize failed',layoutError)}};function enterCity(){started=true;mainMenu.style.display='none';garageGroup.visible=false;city.visible=true;ground.visible=true;document.querySelector('#hud').style.display='block';cameraMode='chase';orbitYaw=0;orbitPitch=.30;orbitDistance=10.6;car.position.set(0,0,0);car.rotation.set(0,0,0);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}resizeGame()}document.querySelector('#enter-city').addEventListener('click',enterCity);document.querySelector('#choose-car').addEventListener('click',()=>document.querySelector('#car-picker').classList.toggle('open'));document.querySelector('#close-picker').addEventListener('click',()=>document.querySelector('#car-picker').classList.remove('open'));function selectCar(kind){
+const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=>{try{if(started)return true;car.visible=true;document.body.classList.add('force-landscape');startScreen.style.setProperty('display','none','important');mainMenu.style.setProperty('display','block','important');garageGroup.visible=true;city.visible=false;ground.visible=false;document.querySelector('#hud').style.display='none';car.position.set(0,0,0);car.rotation.set(0,0,0);cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;resizeGame();console.info('AMIR DRIVE startup: garage activated');return true}catch(activationError){console.error('AMIR DRIVE activation failed',activationError);const msg=document.createElement('div');msg.textContent='خطای ورود به گاراژ: '+(activationError?.message||'نامشخص');msg.style.cssText='position:fixed;z-index:99999;top:10px;left:10px;right:10px;padding:12px;background:#8b1028;color:white;font:14px Tahoma;border-radius:8px';document.body.appendChild(msg);return false}};function enterCity(){started=true;mainMenu.style.display='none';garageGroup.visible=false;city.visible=true;ground.visible=true;document.querySelector('#hud').style.display='block';cameraMode='chase';orbitYaw=0;orbitPitch=.30;orbitDistance=10.6;car.position.set(0,0,0);car.rotation.set(0,0,0);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}resizeGame()}document.querySelector('#enter-city').addEventListener('click',enterCity);document.querySelector('#choose-car').addEventListener('click',()=>document.querySelector('#car-picker').classList.toggle('open'));document.querySelector('#close-picker').addEventListener('click',()=>document.querySelector('#car-picker').classList.remove('open'));function selectCar(kind){
  selectedCar=kind;
  if(purpleModel)purpleModel.visible=kind==='purple';
  camaroModel.visible=kind==='camaro'&&gtrReady;
@@ -876,10 +876,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 }
 car.visible=true;
 purpleModel=car;
-if(loadingFill)loadingFill.style.width='100%';
-if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
-document.querySelector('#loading-copy').textContent='بازی آماده است';
-window.__amirActivateGame();
+const garageActivated=window.__amirActivateGame();
+if(garageActivated){
+ if(loadingFill)loadingFill.style.width='100%';
+ if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
+ document.querySelector('#loading-copy').textContent='بازی آماده است';
+}else{
+ document.querySelector('#loading-copy').textContent='خطا در ورود به گاراژ؛ پیام خطا را بررسی کن.';
+}
 animate();
 function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
