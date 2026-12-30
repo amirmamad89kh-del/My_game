@@ -987,7 +987,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  const driverFrontWheel=peugeot206FrontWheels.find(w=>w.name.endsWith('_FL'));
  const driverSideSign=driverFrontWheel&&Math.abs(driverFrontWheel.position.x)>.05?Math.sign(driverFrontWheel.position.x):-1;
  const driverSeatX=driverSideSign*finalDims.x*.30;
- window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.82,finalDims.y*.59),-finalDims.z*.27],target:[driverSeatX*.92,Math.max(.78,finalDims.y*.56),finalDims.z*.43]};
+ window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.82,finalDims.y*.59),finalDims.z*.04],target:[driverSeatX*.92,Math.max(.78,finalDims.y*.56),finalDims.z*.58]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
