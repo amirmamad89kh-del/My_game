@@ -69,7 +69,7 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 @media (orientation:landscape){#rotate{display:none}}
 @media (orientation:portrait){body.force-landscape #game,body.force-landscape #hud{width:100dvh;height:100vw;inset:auto;top:calc((100dvh - 100vw)/2);left:calc((100vw - 100dvh)/2);right:auto;bottom:auto;transform:rotate(90deg);transform-origin:center}body.force-landscape #rotate{display:none!important}}
 button:active{filter:brightness(1.35)}
-#loading-diagnostic{display:none;position:fixed;z-index:200;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,760px);padding:9px 13px;border:1px solid #ff6b7d99;border-radius:10px;background:#210b12ed;color:#ffe4e8;text-align:center;font:700 12px/1.8 Tahoma,Arial,sans-serif;direction:rtl;overflow-wrap:anywhere;box-shadow:0 5px 24px #000b}#loading-diagnostic.visible{display:block}</style>
+#loading-diagnostic{display:none;position:fixed;z-index:200;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,760px);padding:9px 13px;border:1px solid #ff6b7d99;border-radius:10px;background:#210b12ed;color:#ffe4e8;text-align:center;font:700 12px/1.8 Tahoma,Arial,sans-serif;direction:rtl;overflow-wrap:anywhere;box-shadow:0 5px 24px #000b}#loading-diagnostic.visible{display:block}\n@media (orientation:portrait){#startscreen{width:100dvh;height:100vw;inset:auto;top:calc((100dvh - 100vw)/2);left:calc((100vw - 100dvh)/2);transform:rotate(90deg);transform-origin:center}#loading-diagnostic{top:8px;left:50%;width:min(90dvh,760px)}}\n</style>
 <script>
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>{
@@ -79,7 +79,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="loading-diagnostic" role="status" aria-live="assertive"></div>
@@ -184,7 +184,7 @@ document.querySelector('#loading-percent').textContent='۲٪';
 document.querySelector('#loading-fill').style.width='2%';
 setLoadingStatus('در حال دریافت موتور سه‌بعدی از سرور اصلی…');
 try{
- THREE=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',12000,'Primary Three.js');
+ THREE=await importWithTimeout('https://unpkg.com/three@0.160.0/build/three.module.js',12000,'Primary Three.js');
 }catch(primaryError){
  console.warn('Primary Three.js CDN unavailable; trying fallback',primaryError);
  setLoadingStatus('سرور اصلی پاسخ نداد؛ در حال اتصال به سرور جایگزین…');
@@ -199,7 +199,7 @@ try{
 let Reflector;
 setLoadingStatus('در حال دریافت سامانه بازتاب نور…');
 try{
- ({Reflector}=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js',12000,'Primary Reflector'));
+ ({Reflector}=await importWithTimeout('https://unpkg.com/three@0.160.0/examples/jsm/objects/Reflector.js',12000,'Primary Reflector'));
 }catch(reflectorError){
  console.warn('Primary Reflector CDN unavailable; trying fallback',reflectorError);
  try{
@@ -212,7 +212,7 @@ try{
 let GLTFLoader;
 setLoadingStatus('موتور دریافت شد؛ در حال دریافت بارگذار مدل‌ها…');
 try{
- ({GLTFLoader}=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',12000,'Primary GLTFLoader'));
+ ({GLTFLoader}=await importWithTimeout('https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',12000,'Primary GLTFLoader'));
 }catch(loaderError){
  console.warn('Primary GLTFLoader CDN unavailable; trying fallback',loaderError);
  setLoadingStatus('در حال دریافت بارگذار مدل‌ها از سرور جایگزین…');
