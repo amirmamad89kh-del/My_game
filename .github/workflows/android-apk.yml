@@ -46,8 +46,17 @@ jobs:
 
       - name: Install Godot Android build template
         run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fL --retry 4 --retry-delay 2 --connect-timeout 20 --max-time 240 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" \
+            -o /tmp/godot-4.3-templates.tpz
+          unzip -o /tmp/godot-4.3-templates.tpz -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/templates/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/templates/android_release.apk"
           godot --headless --editor --path godot --install-android-build-template
           test -d godot/android/build
+          echo "Godot Android templates installed successfully."
 
       - name: Export standalone Android APK
         run: |
