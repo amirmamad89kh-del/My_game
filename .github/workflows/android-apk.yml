@@ -44,6 +44,11 @@ jobs:
           godot --headless --editor --path godot --quit
           godot --headless --path godot --editor --quit --verbose
 
+      - name: Install Godot Android build template
+        run: |
+          godot --headless --editor --path godot --install-android-build-template
+          test -d godot/android/build
+
       - name: Export standalone Android APK
         run: |
           godot --headless --path godot --verbose --export-debug "Android" "$GITHUB_WORKSPACE/build/android/AMIR-DRIVE-3D.apk"
