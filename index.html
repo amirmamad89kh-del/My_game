@@ -199,7 +199,15 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  // Fit the complete environment into a large drivable area while preserving proportions.
  const mapScale=1000/horizontal;
  cityMap.scale.setScalar(mapScale);
- cityMap.position.set(-center.x*mapScale,-bounds.min.y*mapScale,-center.z*mapScale);
+ // Recalculate the transformed world bounds before placing the map.
+ // GLB roots can contain their own transforms, so scaling the original
+ // local bounds can leave the road floating above or below the vehicle.
+ cityMap.position.set(0,0,0);
+ cityMap.updateMatrixWorld(true);
+ const scaledBounds=new THREE.Box3().setFromObject(cityMap);
+ const scaledCenter=scaledBounds.getCenter(new THREE.Vector3());
+ cityMap.position.set(-scaledCenter.x,-scaledBounds.min.y,-scaledCenter.z);
+ cityMap.updateMatrixWorld(true);
  cityMap.traverse(obj=>{
   if(obj.isMesh){
    obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=false;
