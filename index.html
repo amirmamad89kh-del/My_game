@@ -272,10 +272,10 @@ const motionMaterial=new THREE.ShaderMaterial({uniforms:motionUniforms,vertexSha
 motionScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),motionMaterial));
 function renderMotionFrame(velocity,blurAmount){
  if(blurAmount<=.001){renderer.render(scene,camera);return;}
- const projectedA=velocity.clone().project(camera),projectedB=velocity.clone().multiplyScalar(-1).project(camera);
+ const projectedA=car.position.clone().project(camera),projectedB=car.position.clone().add(velocity).project(camera);
  const dx=projectedA.x-projectedB.x,dy=projectedA.y-projectedB.y,len=Math.hypot(dx,dy)||1;
  motionUniforms.uDirection.value.set(dx/len,dy/len);
- motionUniforms.uStrength.value=Math.min(.012,blurAmount*.000055);
+ motionUniforms.uStrength.value=.012*blurAmount;
  renderer.setRenderTarget(motionTarget);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(motionScene,motionCamera);
 }
 
@@ -1291,6 +1291,7 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
  }
  camera.position.copy(desiredCam);
  camera.lookAt(lookTarget);
+ sun.position.set(car.position.x-45,85,car.position.z+35);sun.target.position.set(car.position.x,0,car.position.z);sun.target.updateMatrixWorld();
  const motionVelocity=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
  const motionStrength=started?THREE.MathUtils.clamp((speed-75)/145,0,1):0;
  renderMotionFrame(motionVelocity,motionStrength);
