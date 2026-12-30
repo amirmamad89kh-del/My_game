@@ -353,7 +353,8 @@ const garageLightMat=new THREE.MeshBasicMaterial({color:0xd9edff});for(const x o
 const cityMapUrl='./3d-city-downtown-9-high.glb';
 let cityMapReady=false;
 new GLTFLoader().load(cityMapUrl,gltf=>{
- const cityMap=gltf.scene;
+ const cityMap=gltf?.scene;
+ if(!cityMap)throw new Error('Downtown GLB did not contain a scene');
  cityMap.name='ACTIVE_DOWNTOWN_CITY_MAP';
  cityMap.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(cityMap);
@@ -384,7 +385,6 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
   }
  });
  cityMap.position.y=roadSurfaceY===null?-scaledBounds.min.y:-roadSurfaceY;
- cityMap.updateMatrixWorld(true);
  cityMap.updateMatrixWorld(true);
  // Remove only individually named, vehicle-sized traffic nodes. Never remove a parent group.
 const trafficPattern=/^(car|vehicle|traffic.?car|automobile|sedan|hatchback|taxi|bus|truck|van)([_ .-].*)?$/i;
@@ -630,7 +630,7 @@ new GLTFLoader().load(purpleModelUrl,gltf=>{
   });
   if(!meshCount)throw new Error('Purple GLB has no visible meshes');
   model.name='DRAG_RACING_MUSCLE_CAR';
-  enhanceVehicleMaterials(model);enhanceVehicleMaterials(model);purpleModel.add(model);
+  enhanceVehicleMaterials(model);setupUniversalSteeringWheels(model,'purple');purpleModel.add(model);
   purpleReady=true;
   proceduralCarParts.forEach(part=>part.visible=false);
   purpleModel.visible=selectedCar==='purple';
@@ -661,8 +661,6 @@ box(camaroModel,1.32,.19,.09,0x101318,0,.69,2.13,.45,.25);
 for(const x of [-.67,.67]){
  box(camaroModel,.38,.12,.10,0xe8f5ff,x,.91,2.14,.2,.3);
  box(camaroModel,.34,.12,.10,0xff293f,x,.88,-2.13,.2,.25);
- const tire=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.30,32),mat(0x111418,.94));
- tire.rotation.z=Math.PI/2;tire.position.set(x<0?-.99:.99,.48,0); // replaced below with per-axle wheels
 }
 for(const side of [-1,1])for(const z of [-1.34,1.34]){
  const tire=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.30,32),mat(0x101215,.95));
@@ -704,7 +702,9 @@ function setupUniversalSteeringWheels(model,kind){
   const sameSide=candidates.filter(v=>!used.has(v.obj)&&Math.sign(v.center.x)===side&&v.center.distanceTo(c.center)<.28);
   const pivot=new THREE.Group();pivot.name='AMIR_'+kind.toUpperCase()+'_WHEEL_PIVOT';
   const worldCenter=c.center.clone();pivot.position.copy(model.worldToLocal(worldCenter.clone()));model.add(pivot);
-  for(const item of sameSide){pivot.attach(item.obj);used.add(item.obj);}
+  const rollPivot=new THREE.Group();rollPivot.name='AMIR_'+kind.toUpperCase()+'_WHEEL_ROLL';pivot.add(rollPivot);
+  for(const item of sameSide){rollPivot.attach(item.obj);used.add(item.obj);}
+  pivot.userData.rollPivot=rollPivot;
   const z=sameSide.reduce((sum,v)=>sum+v.center.z,0)/sameSide.length;
   (z>0?front:rear).push(pivot);
  }
@@ -813,6 +813,7 @@ new GLTFLoader().load(gtrModelUrl,gltf=>{
  });
  if(meshCount===0){console.error('GT race car GLB contains no visible meshes');return;}
  configureCarGlassAndInterior(gtr,'camaro',dims);
+ setupUniversalSteeringWheels(gtr,'camaro');
  camaroModel.clear();
  camaroModel.add(gtr);
  camaroModel.name='GT_RACE_CAR';
@@ -860,6 +861,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
  if(meshCount===0){console.error('Blue Custom GLB contains no meshes');blueCustomModel.visible=false;return;}
  configureCarGlassAndInterior(model,'bluecustom',dims);
   enhanceVehicleMaterials(model);
+  setupUniversalSteeringWheels(model,'bluecustom');
   blueCustomModel.add(model);
  blueCustomReady=true;
  blueCustomModel.visible=selectedCar==='bluecustom';
@@ -1116,7 +1118,7 @@ car.position.set(0,0,0);
 // City traffic vehicles temporarily disabled; they will be reintroduced after redesign.
 let started=false,gas=false,brake=false,left=false,right=false,drifting=false,nitroHeld=false,nitroUnlocked=false,speed=0,score=0,steer=0,heading=0,gearMode='D',autoGear=1,shiftTimer=0,rpmNow=850,cameraMode='chase',clock=new THREE.Clock();const upgrades={speed:0,body:0,gear:0,accel:0,tires:0,nitro:1};
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
-const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=>{try{if(started)return true;car.visible=true;document.body.classList.add('force-landscape');startScreen.style.setProperty('display','none','important');mainMenu.style.setProperty('display','block','important');garageGroup.visible=true;city.visible=false;ground.visible=false;document.querySelector('#hud').style.display='none';car.position.set(0,0,0);car.rotation.set(0,0,0);cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;resizeGame();amirBoot.activated=true;console.info('AMIR DRIVE startup: garage activated');return true}catch(activationError){console.error('AMIR DRIVE activation failed',activationError);const msg=document.createElement('div');msg.textContent='خطای ورود به گاراژ: '+(activationError?.message||'نامشخص');msg.style.cssText='position:fixed;z-index:99999;top:10px;left:10px;right:10px;padding:12px;background:#8b1028;color:white;font:14px Tahoma;border-radius:8px';document.body.appendChild(msg);return false}};function enterCity(){started=true;mainMenu.style.display='none';garageGroup.visible=false;city.visible=true;ground.visible=true;document.querySelector('#hud').style.display='block';cameraMode='chase';orbitYaw=0;orbitPitch=.30;orbitDistance=10.6;car.position.set(0,0,0);car.rotation.set(0,0,0);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}resizeGame()}document.querySelector('#enter-city').addEventListener('click',enterCity);document.querySelector('#choose-car').addEventListener('click',()=>document.querySelector('#car-picker').classList.toggle('open'));document.querySelector('#close-picker').addEventListener('click',()=>document.querySelector('#car-picker').classList.remove('open'));function selectCar(kind){
+const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=>{try{if(started)return true;car.visible=true;document.body.classList.add('force-landscape');startScreen.style.setProperty('display','none','important');mainMenu.style.setProperty('display','block','important');garageGroup.visible=true;city.visible=false;ground.visible=false;document.querySelector('#hud').style.display='none';car.position.set(0,0,0);car.rotation.set(0,0,0);cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;resizeGame();amirBoot.activated=true;console.info('AMIR DRIVE startup: garage activated');return true}catch(activationError){console.error('AMIR DRIVE activation failed',activationError);const msg=document.createElement('div');msg.textContent='خطای ورود به گاراژ: '+(activationError?.message||'نامشخص');msg.style.cssText='position:fixed;z-index:99999;top:10px;left:10px;right:10px;padding:12px;background:#8b1028;color:white;font:14px Tahoma;border-radius:8px';document.body.appendChild(msg);return false}};function enterCity(){if(!cityMapReady){let notice=document.getElementById('city-load-notice');if(!notice){notice=document.createElement('div');notice.id='city-load-notice';notice.style.cssText='position:fixed;top:52px;left:12px;right:12px;z-index:9999;background:#8b1028;color:white;padding:10px;border-radius:8px;font:12px/1.8 Tahoma;text-align:center';document.body.appendChild(notice)}notice.textContent='نقشه شهر هنوز آماده نیست؛ خطای بارگذاری نقشه را بررسی کن.';return;}document.getElementById('city-load-notice')?.remove();started=true;mainMenu.style.display='none';garageGroup.visible=false;city.visible=true;ground.visible=true;document.querySelector('#hud').style.display='block';cameraMode='chase';orbitYaw=0;orbitPitch=.30;orbitDistance=10.6;car.position.set(0,0,0);car.rotation.set(0,0,0);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}resizeGame()}document.querySelector('#enter-city').addEventListener('click',enterCity);document.querySelector('#choose-car').addEventListener('click',()=>document.querySelector('#car-picker').classList.toggle('open'));document.querySelector('#close-picker').addEventListener('click',()=>document.querySelector('#car-picker').classList.remove('open'));function selectCar(kind){
  selectedCar=kind;
  // The low-detail built-in body is only a temporary fallback while the
  // original purple GLB is loading; never leave it visible over another car.
