@@ -127,22 +127,42 @@ setTimeout(()=>{
  }
 },120000);
 let THREE;
+function importWithTimeout(url,ms,label){
+ return Promise.race([
+  import(url),
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timeout')),ms))
+ ]);
+}
+document.querySelector('#loading-percent').textContent='۲٪';
+document.querySelector('#loading-fill').style.width='2%';
+setLoadingStatus('در حال دریافت موتور سه‌بعدی از سرور اصلی…');
 try{
- document.querySelector('#loading-percent').textContent='۲٪';
- document.querySelector('#loading-fill').style.width='2%';
- setLoadingStatus('در حال دریافت موتور سه‌بعدی…');
- THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-}catch(e){
- try{THREE=await import('https://esm.sh/three@0.160.0');}
- catch(e2){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری موتور</h1><p>کتابخانهٔ سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw e2;}
+ THREE=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',12000,'Primary Three.js');
+}catch(primaryError){
+ console.warn('Primary Three.js CDN unavailable; trying fallback',primaryError);
+ setLoadingStatus('سرور اصلی پاسخ نداد؛ در حال اتصال به سرور جایگزین…');
+ try{
+  THREE=await importWithTimeout('https://esm.sh/three@0.160.0',15000,'Fallback Three.js');
+ }catch(fallbackError){
+  const card=document.querySelector('.startcard');
+  if(card)card.innerHTML='<h1>خطا در دریافت موتور بازی</h1><p>هر دو سرور کتابخانه پاسخ ندادند. اتصال اینترنت را بررسی و دوباره تلاش کن.</p><button onclick="location.reload()">تلاش دوباره</button>';
+  throw fallbackError;
+ }
 }
 let GLTFLoader;
+setLoadingStatus('موتور دریافت شد؛ در حال دریافت بارگذار مدل‌ها…');
 try{
- setLoadingStatus('موتور دریافت شد؛ در حال دریافت بارگذار مدل‌ها…');
- ({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));
+ ({GLTFLoader}=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',12000,'Primary GLTFLoader'));
 }catch(loaderError){
- try{({GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
- catch(loaderFallbackError){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>کتابخانهٔ بارگذاری مدل سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw loaderFallbackError;}
+ console.warn('Primary GLTFLoader CDN unavailable; trying fallback',loaderError);
+ setLoadingStatus('در حال دریافت بارگذار مدل‌ها از سرور جایگزین…');
+ try{
+  ({GLTFLoader}=await importWithTimeout('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',15000,'Fallback GLTFLoader'));
+ }catch(loaderFallbackError){
+  const card=document.querySelector('.startcard');
+  if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>بارگذار مدل سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';
+  throw loaderFallbackError;
+ }
 }
 // Track every GLB request so the loading screen cannot finish before all assets are ready.
 const amirAssetTasks=[];
