@@ -506,7 +506,7 @@ function configureCarGlassAndInterior(model,kind,dims){
  console.info('Car glass pass',{kind,matchedMeshes:model.children.length,glassRule:'named/thin/rear-hatch'});
 }
 // Start immediately with the built-in procedural car. Do not block startup on the large remote GLB.
-purpleModel=car;
+// Keep purpleModel as its own const group; selectCar controls the procedural fallback visibility.
 car.visible=true;
 const loadingFill=document.querySelector('#loading-fill'),loadingPercent=document.querySelector('#loading-percent');
 if(loadingFill)loadingFill.style.width='15%';
