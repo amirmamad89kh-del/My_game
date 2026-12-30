@@ -38,7 +38,7 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .startcard{position:relative;width:min(86vw,560px);padding:16px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;backdrop-filter:none}
 .startcard h1,.loading-car,.loading-copy{display:none!important}
 .loading-track{height:11px;border-radius:20px;background:#071321d9;border:1px solid #b8eaff88;overflow:hidden;margin:0 auto 10px;width:min(86%,500px);box-shadow:0 4px 24px #0009}
-.loading-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#008cff,#25caff,#b5f2ff);box-shadow:0 0 16px #00bfff;transition:width .25s ease}
+.loading-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#008cff,#25caff,#b5f2ff);box-shadow:0 0 16px #00bfff;transition:width 1.15s cubic-bezier(.22,.75,.22,1)}
 #loading-percent{display:block;text-align:center;color:#fff;font:900 15px Tahoma,Arial,sans-serif;text-shadow:0 2px 8px #000;direction:ltr}
 
 #start{display:none}
@@ -113,13 +113,38 @@ setTimeout(()=>{
   if(fill)fill.style.background='#c43b54';
   console.error('AMIR BOOT WATCHDOG',{percent:pct,error:amirBoot.lastError});
  }
-},12000);
+},120000);
 let THREE;
 try{THREE=await import('three')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e2){document.querySelector('.startcard').innerHTML='<h1>خطا در بارگذاری</h1><p>اتصال اینترنت را بررسی و دوباره تلاش کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw e2}}
 let GLTFLoader;
 try{({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
 catch(loaderError){try{({GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
 catch(loaderFallbackError){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>کتابخانهٔ ماشین سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw loaderFallbackError;}}
+// Track every GLB request so the loading screen cannot finish before all assets are ready.
+const amirAssetTasks=[];
+let amirAssetsCompleted=0;
+const amirOriginalGLTFLoad=GLTFLoader.prototype.load;
+GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
+ let resolveTask,rejectTask;
+ const task=new Promise((resolve,reject)=>{resolveTask=resolve;rejectTask=reject;});
+ task.catch(()=>{});
+ const entry={url:String(url),promise:task};
+ amirAssetTasks.push(entry);
+ let settled=false;
+ const finish=(ok,value)=>{
+  if(settled)return;settled=true;
+  if(ok){amirAssetsCompleted++;const total=Math.max(1,amirAssetTasks.length);const pct=Math.min(95,15+80*amirAssetsCompleted/total);const fill=document.querySelector('#loading-fill'),label=document.querySelector('#loading-percent');if(fill)fill.style.width=pct+'%';if(label)label.textContent=Math.floor(pct).toLocaleString('fa-IR')+'٪';resolveTask(value);}
+  else rejectTask(value instanceof Error?value:new Error(String(value||'GLB load failed')));
+ };
+ try{
+  return amirOriginalGLTFLoad.call(this,url,gltf=>{
+   try{if(onLoad)onLoad(gltf);finish(true,gltf);}
+   catch(error){finish(false,error);console.error('GLB processing failed',url,error);}
+  },event=>{if(onProgress)onProgress(event);},error=>{
+   finish(false,error);if(onError)onError(error);
+  });
+ }catch(error){finish(false,error);throw error;}
+};
 document.querySelector('#loading-copy').textContent='در حال آماده‌سازی موتور بازی…';
 document.querySelector('#loading-fill').style.width='5%';
 document.querySelector('#loading-percent').textContent='۵٪';
@@ -972,13 +997,23 @@ car.visible=true;
 // This guarantees the default garage vehicle is visible on first entry.
 selectCar(selectedCar||'purple');
 car.updateMatrixWorld(true);
-const garageActivated=window.__amirActivateGame();
-if(garageActivated){
+// Wait until the city and every selectable vehicle has finished loading and processing.
+document.querySelector('#loading-copy').textContent='در حال بارگذاری همه ماشین‌ها و نقشه…';
+const assetResults=await Promise.allSettled(amirAssetTasks.map(item=>item.promise));
+const failedAssets=assetResults.map((result,index)=>result.status==='rejected'?amirAssetTasks[index].url:null).filter(Boolean);
+if(failedAssets.length){
+ const message='بارگذاری '+failedAssets.length+' فایل سه‌بعدی ناموفق بود. اتصال را بررسی و صفحه را دوباره بارگذاری کن.';
+ document.querySelector('#loading-copy').textContent=message;
+ document.querySelector('#loading-percent').textContent='خطا';
+ document.querySelector('#startscreen').classList.add('error');
+ console.error('AMIR asset loading failed',failedAssets,assetResults);
+}else{
  if(loadingFill)loadingFill.style.width='100%';
  if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
- document.querySelector('#loading-copy').textContent='بازی آماده است';
-}else{
- document.querySelector('#loading-copy').textContent='خطا در ورود به گاراژ؛ پیام خطا را بررسی کن.';
+ document.querySelector('#loading-copy').textContent='تمام ماشین‌ها و نقشه آماده‌اند';
+ const garageActivated=window.__amirActivateGame();
+ if(garageActivated)document.querySelector('#loading-copy').textContent='بازی آماده است';
+ else document.querySelector('#loading-copy').textContent='خطا در ورود به گاراژ؛ پیام خطا را بررسی کن.';
 }
 animate();
 function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))}
