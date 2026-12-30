@@ -1031,7 +1031,7 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
  if(started){
   const driveEnabled=(gearMode==='D'||gearMode==='R');
   if(brake)speed=Math.max(0,speed-115*dt);
-  else if(gas&&driveEnabled)speed=Math.min(250+upgrades.speed*10+upgrades.gear*5,speed+(gearMode==='R'?48:90)*(1+upgrades.accel*.12)*dt);
+  else if(gas&&driveEnabled)speed=Math.min(250+upgrades.speed*10+upgrades.gear*5,speed+(gearMode==='R'?32:(selectedCar==='peugeot206'?42:90))*(1+upgrades.accel*.12)*dt);
   else speed=Math.max(0,speed-7*dt);
   const nitroActive=nitroHeld&&nitroUnlocked&&driveEnabled&&speed>0;if(nitroActive)speed=Math.min(300+upgrades.speed*10+upgrades.gear*5,speed+105*dt);for(let i=0;i<exhaustFlames.length;i++){const f=exhaustFlames[i];f.visible=nitroActive;f.scale.setScalar(nitroActive?(.75+Math.random()*.55):0.001)}
   if(gearMode==='P'||gearMode==='N')speed=Math.max(0,speed-38*dt);
@@ -1047,9 +1047,11 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
   if(speed>1){
    if(selectedCar==='peugeot206'){
     // Peugeot 206 yaw follows the exact same front-wheel steering angle (bicycle model).
-    const frontWheelAngle=steeringVisual*.62;
+    // Reduce 206 steering authority progressively as speed rises for better high-speed stability.
+    const highSpeedSteerScale=1/(1+speed/180);
+    const frontWheelAngle=steeringVisual*.62*highSpeedSteerScale;
     const speedMps=speed/3.6;
-    const yawRate=(speedMps/Math.max(1.6,peugeot206Wheelbase))*Math.tan(frontWheelAngle)*(drifting?1.35:1);
+    const yawRate=(speedMps/Math.max(1.6,peugeot206Wheelbase))*Math.tan(frontWheelAngle)*highSpeedSteerScale*(drifting?1.35:1);
     heading+=direction*yawRate*dt;
    }else heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
   }
@@ -1060,7 +1062,7 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
    for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
     // Front wheels steer around their vertical axis; rear wheels only roll.
-    const steeringAngle=steeringVisual*.62;
+    const steeringAngle=steeringVisual*.62/(1+speed/180);
     for(const wheel of peugeot206FrontWheels){wheel.rotation.set(0,steeringAngle,0);wheel.updateMatrix();}
   }
   // Keep the shadow camera centered on the moving car.
