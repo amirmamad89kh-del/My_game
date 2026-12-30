@@ -115,6 +115,11 @@ if('serviceWorker' in navigator){
  let last='',changedAt=Date.now(),reported=false,checking=false;
  const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
  function inspect(){
+  const startScreen=document.getElementById('startscreen');
+  if(startScreen&&getComputedStyle(startScreen).display==='none'){
+   box.classList.remove('visible');
+   return;
+  }
   const pct=document.getElementById('loading-percent')?.textContent?.trim()||'نامشخص';
   if(pct!==last){last=pct;changedAt=Date.now();reported=false;checking=false;box.classList.remove('visible');return;}
   const stalled=Date.now()-changedAt;
