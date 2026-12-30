@@ -494,7 +494,7 @@ new GLTFLoader().load(purpleModelUrl,gltf=>{
   model.updateMatrixWorld(true);
   bounds.setFromObject(model);
   const dims=bounds.getSize(new THREE.Vector3());
-  model.scale.setScalar(4.65/Math.max(dims.x,dims.z));
+  model.scale.setScalar(5.60/Math.max(dims.x,dims.z));
   model.updateMatrixWorld(true);
   bounds.setFromObject(model);
   model.position.y-=bounds.min.y;
@@ -950,7 +950,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  const driverFrontWheel=peugeot206FrontWheels.find(w=>w.name.endsWith('_FL'));
  const driverSideSign=driverFrontWheel&&Math.abs(driverFrontWheel.position.x)>.05?Math.sign(driverFrontWheel.position.x):-1;
  const driverSeatX=driverSideSign*finalDims.x*.30;
- window.__amirInteriorCameras.peugeot206={position:[driverSeatX,Math.max(.82,finalDims.y*.56),-finalDims.z*.02],target:[driverSeatX,Math.max(.78,finalDims.y*.54),finalDims.z*.68]};
+ window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.82,finalDims.y*.59),-finalDims.z*.27],target:[driverSeatX*.92,Math.max(.78,finalDims.y*.56),finalDims.z*.43]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
