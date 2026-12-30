@@ -127,6 +127,10 @@ setTimeout(()=>{
  }
 },120000);
 let THREE;
+const loadingStatus=document.querySelector('#loading-status');
+function setLoadingStatus(message){
+ if(loadingStatus)loadingStatus.textContent=message;
+}
 function importWithTimeout(url,ms,label){
  return Promise.race([
   import(url),
@@ -167,7 +171,6 @@ try{
 // Track every GLB request so the loading screen cannot finish before all assets are ready.
 const amirAssetTasks=[];
 let amirAssetsCompleted=0;
-const loadingStatus=document.querySelector('#loading-status');
 function assetLabel(url){
  const value=String(url);
  if(value.includes('3d-city'))return 'نقشه شهر';
@@ -176,9 +179,6 @@ function assetLabel(url){
  if(value.includes('1990s-tuner'))return 'ماشین Blue Custom';
  if(value.includes('peugeot-206'))return 'پژو ۲۰۶';
  return 'فایل سه‌بعدی';
-}
-function setLoadingStatus(message){
- if(loadingStatus)loadingStatus.textContent=message;
 }
 const amirOriginalGLTFLoad=GLTFLoader.prototype.load;
 GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
