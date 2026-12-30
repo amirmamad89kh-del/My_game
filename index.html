@@ -101,6 +101,8 @@ button:active{filter:brightness(1.35)}
 <script>
 (()=>{
  const box=document.getElementById('loading-diagnostic');
+ window.addEventListener('error',event=>{const detail=event.error?.stack||event.message||'خطای نامشخص';console.error('AMIR loading runtime error',detail);if(box){box.textContent='خطای اجرایی: '+(event.message||'نامشخص')+' | '+(event.filename||'')+':'+(event.lineno||0)+':'+(event.colno||0);box.classList.add('visible');}});
+ window.addEventListener('unhandledrejection',event=>{const reason=event.reason;console.error('AMIR unhandled promise rejection',reason?.stack||reason);if(box){box.textContent='خطای پردازش ناهمگام: '+(reason?.message||String(reason||'نامشخص'));box.classList.add('visible');}});
  let last='',changedAt=Date.now(),reported=false,checking=false;
  const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
  function inspect(){
@@ -885,6 +887,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  model.position.y-=bounds.min.y;model.position.x-=(bounds.min.x+bounds.max.x)/2;model.position.z-=(bounds.min.z+bounds.max.z)/2;
  model.updateMatrixWorld(true);
  const finalBounds=new THREE.Box3().setFromObject(model),finalDims=finalBounds.getSize(new THREE.Vector3());
+ if(![finalBounds.min.x,finalBounds.min.y,finalBounds.min.z,finalBounds.max.x,finalBounds.max.y,finalBounds.max.z,finalDims.x,finalDims.y,finalDims.z].every(Number.isFinite)||finalDims.x<.01||finalDims.y<.01||finalDims.z<.01){throw new Error('Peugeot 206 model has invalid or empty bounding coordinates');}
  const minY=finalBounds.min.y,minZ=finalBounds.min.z;
  // 4x polygon-density pass: split every source triangle into four
  // using edge midpoints. Preserve each mesh's attributes and material groups.
