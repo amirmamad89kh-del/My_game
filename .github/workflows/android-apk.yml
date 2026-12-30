@@ -47,12 +47,11 @@ jobs:
           from pathlib import Path
           p = Path("android/app/src/main/assets/index.html")
           s = p.read_text()
+          # Inject the local engine before calculating replacement offsets. Inserting it
+          # afterward shifts every index and corrupts the boot watchdog/module script.
+          s = s.replace("</head>", '<script src="./three-bundle.js"></script>\\n</head>')
           start = s.index("let THREE;")
           end = s.index("document.querySelector('#loading-copy')", start)
-          bundled = "await import('./three-bundle.js');\nconst THREE = window.__AMIR_THREE__.THREE;\nconst GLTFLoader = window.__AMIR_THREE__.GLTFLoader;\nconst amirAssetTasks=[];\nconst originalGLTFLoad=GLTFLoader.prototype.load;\nGLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){let settled=false,resolveTask,rejectTask;const promise=new Promise((resolve,reject)=>{resolveTask=resolve;rejectTask=reject;});amirAssetTasks.push({url:String(url),promise});const timeout=setTimeout(()=>{if(!settled){settled=true;rejectTask(new Error('Timeout loading '+url));}},90000);return originalGLTFLoad.call(this,url,gltf=>{try{if(onLoad)onLoad(gltf);if(!settled){settled=true;clearTimeout(timeout);resolveTask(gltf);}}catch(error){if(!settled){settled=true;clearTimeout(timeout);rejectTask(error);}throw error;}},onProgress,error=>{if(!settled){settled=true;clearTimeout(timeout);rejectTask(error||new Error('Failed loading '+url));}if(onError)onError(error);else console.error('GLB load failed',url,error);});};\n"
-          # Load the bundled Three.js runtime as a classic local script before the game module.
-          # This avoids a dynamic module import stall on some Android System WebView builds.
-          s = s.replace("</head>", '<script src="./three-bundle.js"></script>\\n</head>')
           bundled = "const THREE = window.__AMIR_THREE__.THREE;\\nconst GLTFLoader = window.__AMIR_THREE__.GLTFLoader;\\nconst amirAssetTasks=[];\\nconst originalGLTFLoad=GLTFLoader.prototype.load;\\nGLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){let settled=false,resolveTask,rejectTask;const promise=new Promise((resolve,reject)=>{resolveTask=resolve;rejectTask=reject;});amirAssetTasks.push({url:String(url),promise});const timeout=setTimeout(()=>{if(!settled){settled=true;rejectTask(new Error('Timeout loading '+url));}},90000);return originalGLTFLoad.call(this,url,gltf=>{try{if(onLoad)onLoad(gltf);if(!settled){settled=true;clearTimeout(timeout);resolveTask(gltf);}}catch(error){if(!settled){settled=true;clearTimeout(timeout);rejectTask(error);}throw error;}},onProgress,error=>{if(!settled){settled=true;clearTimeout(timeout);rejectTask(error||new Error('Failed loading '+url));}if(onError)onError(error);else console.error('GLB load failed',url,error);});};\\n"
           p.write_text(s[:start] + bundled + s[end:])
           PY
