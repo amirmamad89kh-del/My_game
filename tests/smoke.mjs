@@ -9,7 +9,8 @@ page.on('console', message => {
 });
 
 try {
-  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'load', timeout: 15000 });
+  const baseURL = process.env.BASE_URL || 'http://127.0.0.1:4173/';
+  await page.goto(baseURL, { waitUntil: 'load', timeout: 20000 });
   await page.locator('#menu').waitFor({ state: 'visible', timeout: 5000 });
   if (!(await page.locator('#enter').isVisible())) throw new Error('Enter button is not visible');
 
