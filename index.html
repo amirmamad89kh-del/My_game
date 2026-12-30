@@ -127,11 +127,23 @@ setTimeout(()=>{
  }
 },120000);
 let THREE;
-try{THREE=await import('three')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e2){document.querySelector('.startcard').innerHTML='<h1>خطا در بارگذاری</h1><p>اتصال اینترنت را بررسی و دوباره تلاش کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw e2}}
+try{
+ document.querySelector('#loading-percent').textContent='۲٪';
+ document.querySelector('#loading-fill').style.width='2%';
+ setLoadingStatus('در حال دریافت موتور سه‌بعدی…');
+ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+}catch(e){
+ try{THREE=await import('https://esm.sh/three@0.160.0');}
+ catch(e2){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری موتور</h1><p>کتابخانهٔ سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw e2;}
+}
 let GLTFLoader;
-try{({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
-catch(loaderError){try{({GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
-catch(loaderFallbackError){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>کتابخانهٔ ماشین سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw loaderFallbackError;}}
+try{
+ setLoadingStatus('موتور دریافت شد؛ در حال دریافت بارگذار مدل‌ها…');
+ ({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));
+}catch(loaderError){
+ try{({GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));}
+ catch(loaderFallbackError){const card=document.querySelector('.startcard');if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>کتابخانهٔ بارگذاری مدل سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';throw loaderFallbackError;}
+}
 // Track every GLB request so the loading screen cannot finish before all assets are ready.
 const amirAssetTasks=[];
 let amirAssetsCompleted=0;
