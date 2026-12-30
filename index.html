@@ -1090,8 +1090,9 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
   configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Determine the driver's side from the GLB's actual FL wheel pivot.
  // Do not assume that negative X is the left-hand side: the source model may be mirrored.
- const driverFrontWheel=peugeot206FrontWheels.find(w=>w.name.endsWith('_FL'));
- const driverSideSign=driverFrontWheel&&Math.abs(driverFrontWheel.position.x)>.05?Math.sign(driverFrontWheel.position.x):-1;
+ const driverFrontWheel=peugeot206FrontWheels.find(w=>String(w?.name||'').endsWith('_FL'));
+ const driverWheelX=Number(driverFrontWheel?.position?.x);
+ const driverSideSign=Number.isFinite(driverWheelX)&&Math.abs(driverWheelX)>.05?Math.sign(driverWheelX):-1;
  const driverSeatX=driverSideSign*finalDims.x*.30;
  // Place the eye point behind the steering wheel, not over the dashboard.
  window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.88,finalDims.y*.63),-finalDims.z*.10],target:[driverSeatX*.92,Math.max(.80,finalDims.y*.58),finalDims.z*.52]};
