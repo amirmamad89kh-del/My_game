@@ -986,8 +986,9 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  // Do not assume that negative X is the left-hand side: the source model may be mirrored.
  const driverFrontWheel=peugeot206FrontWheels.find(w=>w.name.endsWith('_FL'));
  const driverSideSign=driverFrontWheel&&Math.abs(driverFrontWheel.position.x)>.05?Math.sign(driverFrontWheel.position.x):-1;
- const driverSeatX=driverSideSign*finalDims.x*.30;
- window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.82,finalDims.y*.59),finalDims.z*.04],target:[driverSeatX*.92,Math.max(.78,finalDims.y*.56),finalDims.z*.58]};
+ const driverSeatX=-driverSideSign*finalDims.x*.30;
+ // Place the eye point behind the steering wheel, not over the dashboard.
+ window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.88,finalDims.y*.63),-finalDims.z*.10],target:[driverSeatX*.92,Math.max(.80,finalDims.y*.58),finalDims.z*.52]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
