@@ -577,6 +577,37 @@ box(camaroModel,1.78,.16,.22,camDark,0,.51,2.13,.42,.25);
 box(camaroModel,1.82,.15,.22,camDark,0,.52,-2.13,.42,.25);
 box(camaroModel,1.35,.09,.18,camDark,0,1.38,-1.63,.32,.25);
 // Keep the built-in car visible until the GLB model has loaded successfully.
+// Build steering pivots for named front-wheel assemblies on every imported car.
+const universalFrontWheels={purple:[],camaro:[],bluecustom:[]};
+const universalRearWheels={purple:[],camaro:[],bluecustom:[]};
+function setupUniversalSteeringWheels(model,kind){
+ const front=universalFrontWheels[kind],rear=universalRearWheels[kind];
+ if(!front||!rear)return;
+ front.length=0;rear.length=0;model.updateMatrixWorld(true);
+ const candidates=[];
+ model.traverse(obj=>{
+  if(!obj.isMesh)return;
+  const label=String(obj.name||'').toLowerCase();
+  if(!/(wheel|tire|tyre|rim|hub|چرخ|لاستیک|رینگ)/.test(label))return;
+  const b=new THREE.Box3().setFromObject(obj),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+  const sorted=[size.x,size.y,size.z].sort((a,b)=>a-b);
+  if(sorted[0]>.42*sorted[2]||Math.abs(center.x)<.22*new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).x)return;
+  if(center.y<.08||center.y>2.2)return;
+  candidates.push({obj,center});
+ });
+ const used=new Set();
+ for(const c of candidates){
+  if(used.has(c.obj))continue;
+  const side=c.center.x<0?-1:1;
+  const sameSide=candidates.filter(v=>!used.has(v.obj)&&Math.sign(v.center.x)===side&&v.center.distanceTo(c.center)<.28);
+  const pivot=new THREE.Group();pivot.name='AMIR_'+kind.toUpperCase()+'_WHEEL_PIVOT';
+  const worldCenter=c.center.clone();pivot.position.copy(model.worldToLocal(worldCenter.clone()));model.add(pivot);
+  for(const item of sameSide){pivot.attach(item.obj);used.add(item.obj);}
+  const z=sameSide.reduce((sum,v)=>sum+v.center.z,0)/sameSide.length;
+  (z>0?front:rear).push(pivot);
+ }
+ console.info('Universal wheel steering pivots',{kind,front:front.length,rear:rear.length});
+}
 function configureCarGlassAndInterior(model,kind,dims){
  // Individual cockpit placement for each normalized car model.
  const cameraSetup={
@@ -1129,6 +1160,15 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
     for(const wheel of peugeot206FrontWheels){wheel.rotation.set(0,steeringAngle,0);wheel.updateMatrix();}
     // Rear axle stays straight; only its tires roll with vehicle travel.
     for(const wheel of peugeot206RearWheels){wheel.rotation.set(0,0,0);wheel.updateMatrix();}
+  }
+  else if(selectedCar!=='peugeot206'){
+   const front=universalFrontWheels[selectedCar]||[],rear=universalRearWheels[selectedCar]||[];
+   const wheelSpin=direction*(speed/3.6)*dt*2.9;
+   const steeringAngle=universalSteerAngle;
+   for(const pivot of front){pivot.rotation.y=steeringAngle;pivot.updateMatrix();}
+   for(const pivot of rear){pivot.rotation.y=0;pivot.updateMatrix();}
+   for(const pivot of [...front,...rear])pivot.userData.roll=(pivot.userData.roll||0)+wheelSpin;
+   for(const pivot of [...front,...rear])pivot.children.forEach(child=>{child.rotation.x= pivot.userData.roll;});
   }
   // Keep the shadow camera centered on the moving car.
   
