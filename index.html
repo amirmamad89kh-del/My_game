@@ -762,6 +762,8 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  warning.textContent='بارگذاری پژو ۲۰۶ ناموفق شد؛ اتصال اینترنت یا فایل مدل مشکل دارد.';
 });
 car.position.set(0,0,0);
+// Spacing between the decorative traffic vehicles in the scaled city scene.
+const STEP=42;
 const traffic=[];
 for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
 let started=false,gas=false,brake=false,left=false,right=false,drifting=false,nitroHeld=false,nitroUnlocked=false,speed=0,score=0,steer=0,heading=0,gearMode='D',autoGear=1,shiftTimer=0,rpmNow=850,cameraMode='chase',clock=new THREE.Clock();const upgrades={speed:0,body:0,gear:0,accel:0,tires:0,nitro:1};
