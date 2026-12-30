@@ -360,9 +360,8 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  const dims=bounds.getSize(new THREE.Vector3());
  const center=bounds.getCenter(new THREE.Vector3());
  const horizontal=Math.max(dims.x,dims.z);
- if(!Number.isFinite(horizontal)||horizontal<1){
-  console.error('City map has invalid dimensions',dims);
-  return;
+  if(!Number.isFinite(horizontal)||horizontal<1){
+  throw new Error('City map has invalid or empty bounding dimensions: '+dims.toArray().join(','));
  }
  // Fit the complete environment into a large drivable area while preserving proportions.
  const mapScale=1000/horizontal;
