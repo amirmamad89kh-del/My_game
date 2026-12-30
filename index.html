@@ -286,9 +286,18 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  cityMap.position.y=roadSurfaceY===null?-scaledBounds.min.y:-roadSurfaceY;
  cityMap.updateMatrixWorld(true);
  cityMap.updateMatrixWorld(true);
- // Remove baked-in traffic vehicles included inside the city GLB.
-const trafficPattern=/car|vehicle|traffic|automobile|sedan|hatchback|taxi|bus|truck|van/i;
-const trafficRoots=new Set();
+ // Remove only individually named, vehicle-sized traffic nodes. Never remove a parent group.
+const trafficPattern=/^(car|vehicle|traffic.?car|automobile|sedan|hatchback|taxi|bus|truck|van)([_ .-].*)?$/i;
+const trafficNodes=[];
+cityMap.traverse(obj=>{
+ if(obj===cityMap||!trafficPattern.test((obj.name||'').trim()))return;
+ const box=new THREE.Box3().setFromObject(obj);
+ if(!Number.isFinite(box.min.x)||!Number.isFinite(box.max.z))return;
+ const size=box.getSize(new THREE.Vector3());
+ if(size.x>.35&&size.z>.35&&size.y>.35&&size.x<8&&size.z<12&&size.y<4.5)trafficNodes.push(obj);
+});
+for(const node of trafficNodes){if(node.parent)node.parent.remove(node);}
+console.info('Individually named city traffic nodes removed',trafficNodes.length);
 cityMap.traverse(obj=>{
  if(trafficPattern.test(obj.name||'')){let root=obj;while(root.parent&&root.parent!==cityMap)root=root.parent;trafficRoots.add(root);}
 });
