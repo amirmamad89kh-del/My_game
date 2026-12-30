@@ -49,7 +49,7 @@ jobs:
           s = p.read_text()
           start = s.index("let THREE;")
           end = s.index("document.querySelector('#loading-copy')", start)
-          bundled = "await import('./three-bundle.js');\nconst THREE = window.__AMIR_THREE__.THREE;\nconst GLTFLoader = window.__AMIR_THREE__.GLTFLoader;\n"
+          bundled = "await import('./three-bundle.js');\nconst THREE = window.__AMIR_THREE__.THREE;\nconst GLTFLoader = window.__AMIR_THREE__.GLTFLoader;\nconst amirAssetTasks=[];\nconst originalGLTFLoad=GLTFLoader.prototype.load;\nGLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){let settled=false,resolveTask,rejectTask;const promise=new Promise((resolve,reject)=>{resolveTask=resolve;rejectTask=reject;});amirAssetTasks.push({url:String(url),promise});const timeout=setTimeout(()=>{if(!settled){settled=true;rejectTask(new Error('Timeout loading '+url));}},90000);return originalGLTFLoad.call(this,url,gltf=>{try{if(onLoad)onLoad(gltf);if(!settled){settled=true;clearTimeout(timeout);resolveTask(gltf);}}catch(error){if(!settled){settled=true;clearTimeout(timeout);rejectTask(error);}throw error;}},onProgress,error=>{if(!settled){settled=true;clearTimeout(timeout);rejectTask(error||new Error('Failed loading '+url));}if(onError)onError(error);else console.error('GLB load failed',url,error);});};\n"
           p.write_text(s[:start] + bundled + s[end:])
           PY
           curl -fL https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa -o android/app/src/main/assets/drag-car.glb
