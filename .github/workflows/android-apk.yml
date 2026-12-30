@@ -47,6 +47,8 @@ jobs:
       - name: Install Godot Android build template
         run: |
           set -eux
+          apt-get update -qq
+          apt-get install -y -qq curl unzip
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           curl -fL --retry 4 --retry-delay 2 --connect-timeout 20 --max-time 240 \
             "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" \
