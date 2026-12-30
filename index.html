@@ -1167,8 +1167,7 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
    const steeringAngle=universalSteerAngle;
    for(const pivot of front){pivot.rotation.y=steeringAngle;pivot.updateMatrix();}
    for(const pivot of rear){pivot.rotation.y=0;pivot.updateMatrix();}
-   for(const pivot of [...front,...rear])pivot.userData.roll=(pivot.userData.roll||0)+wheelSpin;
-   for(const pivot of [...front,...rear])pivot.children.forEach(child=>{child.rotation.x= pivot.userData.roll;});
+   for(const pivot of [...front,...rear])if(pivot.userData.rollPivot)pivot.userData.rollPivot.rotation.x+=wheelSpin;
   }
   // Keep the shadow camera centered on the moving car.
   
