@@ -170,7 +170,7 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
  const label=assetLabel(url);
  setLoadingStatus('در حال دریافت '+label+'…');
  let settled=false;
- const assetTimeout=setTimeout(()=>finish(false,new Error('Timeout: '+String(url))),90000);
+ const assetTimeout=setTimeout(()=>finish(false,new Error('Timeout: '+String(url))),30000);
  const finish=(ok,value)=>{
   if(settled)return;settled=true;clearTimeout(assetTimeout);
   if(ok){
@@ -183,7 +183,7 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
    setLoadingStatus('بارگذاری '+label+' انجام شد؛ '+amirAssetsCompleted+' از '+total+' فایل آماده است.');
    resolveTask(value);
   }else{
-   setLoadingStatus('بارگذاری '+label+' ناموفق بود؛ در حال بررسی خطا…');
+   setLoadingStatus('دریافت '+label+' بیش از ۳۰ ثانیه طول کشید؛ از ادامه بارگذاری آن صرف‌نظر شد.');
    rejectTask(value instanceof Error?value:new Error(String(value||'GLB load failed')));
   }
  };
