@@ -646,7 +646,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
 });
 // Fifth selectable car: Peugeot 206 GLB.
 const peugeot206Model=new THREE.Group();peugeot206Model.name='PEUGEOT_206';peugeot206Model.visible=false;car.add(peugeot206Model);
-const peugeot206Wheels=[];const peugeot206FrontWheels=[]; // independent wheel pivots; front pair also steer
+const peugeot206Wheels=[];const peugeot206FrontWheels=[];const peugeot206RearWheels=[];let peugeot206Wheelbase=2.55; // measured from the actual front/rear axle pivots
 const peugeot206Url='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb';
 new GLTFLoader().load(peugeot206Url,gltf=>{
  try{
@@ -810,6 +810,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  if(meshCount===0){console.error('Peugeot 206 GLB contains no meshes');peugeot206Model.visible=false;return;}
   peugeot206Wheels.length=0;
   peugeot206FrontWheels.length=0;
+  peugeot206RearWheels.length=0;
   // Use two nested pivots per wheel: the outer pivot steers, while the
   // inner pivot rolls. This prevents steering from behaving like a spinning wheel.
   const wheelNames=new Set([
@@ -848,7 +849,15 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
    for(const mesh of wheelMeshes)rollPivot.attach(mesh);
    peugeot206Wheels.push(rollPivot);
    if(/_(FR|FL)$/.test(wheelAssembly.name))peugeot206FrontWheels.push(steerPivot);
-  } configureCarGlassAndInterior(model,'peugeot206',finalDims);
+   else if(/_(RR|RL)$/.test(wheelAssembly.name))peugeot206RearWheels.push(steerPivot);
+  }
+  if(peugeot206FrontWheels.length&&peugeot206RearWheels.length){
+   const frontZ=peugeot206FrontWheels.reduce((sum,w)=>sum+w.position.z,0)/peugeot206FrontWheels.length;
+   const rearZ=peugeot206RearWheels.reduce((sum,w)=>sum+w.position.z,0)/peugeot206RearWheels.length;
+   const measured=Math.abs(frontZ-rearZ);
+   if(Number.isFinite(measured)&&measured>.5)peugeot206Wheelbase=measured;
+  }
+  configureCarGlassAndInterior(model,'peugeot206',finalDims);
  // Driver-seat cockpit camera: left-hand seat, eye height, looking forward through the windshield.
  window.__amirInteriorCameras.peugeot206={position:[-finalDims.x*.30,Math.max(.82,finalDims.y*.56),-finalDims.z*.02],target:[-finalDims.x*.30,Math.max(.78,finalDims.y*.54),finalDims.z*.68]};
  peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
@@ -968,7 +977,15 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
   const steerInput=steer||(left?-1:right?1:0);
   steeringVisual=THREE.MathUtils.damp(steeringVisual,steerInput,7.5,dt);
   steeringAssembly.rotation.z=-steeringVisual*.72;
-  if(speed>1)heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
+  if(speed>1){
+   if(selectedCar==='peugeot206'){
+    // Peugeot 206 yaw follows the exact same front-wheel steering angle (bicycle model).
+    const frontWheelAngle=steeringVisual*.62;
+    const speedMps=speed/3.6;
+    const yawRate=(speedMps/Math.max(1.6,peugeot206Wheelbase))*Math.tan(frontWheelAngle)*(drifting?1.35:1);
+    heading+=direction*yawRate*dt;
+   }else heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
+  }
   const distance=direction*speed/3.6*dt*2.15*(1+upgrades.tires*.015);
   car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
   car.rotation.y=heading;car.rotation.z=0; // Steering must turn the front wheels, never roll/tilt the whole car.
