@@ -160,6 +160,35 @@ button:active{filter:brightness(1.35)}
   }
 }
 
+
+/* Correctly center the rotated loading screen inside the actual viewport. */
+@media (orientation: portrait) {
+  #startscreen {
+    position: fixed !important;
+    inset: auto !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100dvh !important;
+    height: 100vw !important;
+    padding: 10px !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+    transform-origin: center center !important;
+    overflow: hidden !important;
+  }
+  #startscreen .startcard {
+    width: min(78dvh, 560px) !important;
+    max-width: 86dvh !important;
+  }
+  #startscreen .loading-track {
+    width: min(72dvh, 500px) !important;
+  }
+  #startscreen #loading-status {
+    width: min(78dvh, 520px) !important;
+  }
+}
+
 </style>
 <script>
 if('serviceWorker' in navigator){
