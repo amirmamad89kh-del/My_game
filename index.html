@@ -279,21 +279,8 @@ const isMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',precision:'highp'});
 const renderScale=isMobileGPU?2:2.25;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
-const motionTarget=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*Math.min(devicePixelRatio||1,renderScale)*.85)),Math.max(1,Math.floor(innerHeight*Math.min(devicePixelRatio||1,renderScale)*.85)),{depthBuffer:true,stencilBuffer:false});
-motionTarget.texture.minFilter=THREE.LinearFilter;motionTarget.texture.magFilter=THREE.LinearFilter;motionTarget.texture.generateMipmaps=false;
-const motionScene=new THREE.Scene(),motionCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);motionCamera.position.z=1;
-const motionUniforms={tDiffuse:{value:motionTarget.texture},uDirection:{value:new THREE.Vector2(1,0)},uStrength:{value:0}};
-const motionMaterial=new THREE.ShaderMaterial({uniforms:motionUniforms,vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 uDirection;uniform float uStrength;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv)*0.20;for(int i=1;i<=4;i++){float f=float(i)/4.0;vec2 d=uDirection*uStrength*f;c+=texture2D(tDiffuse,vUv+d)*0.10;c+=texture2D(tDiffuse,vUv-d)*0.10;}gl_FragColor=c;}',depthTest:false,depthWrite:false});
-motionScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),motionMaterial));
-function renderMotionFrame(velocity,blurAmount){
- if(blurAmount<=.001){renderer.render(scene,camera);return;}
- const projectedA=car.position.clone().project(camera),projectedB=car.position.clone().add(velocity).project(camera);
- const dx=projectedA.x-projectedB.x,dy=projectedA.y-projectedB.y,len=Math.hypot(dx,dy)||1;
- motionUniforms.uDirection.value.set(dx/len,dy/len);
- motionUniforms.uStrength.value=.012*blurAmount;
- renderer.setRenderTarget(motionTarget);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(motionScene,motionCamera);
-}
-
+// Motion blur removed as requested.
+function renderMotionFrame(){renderer.render(scene,camera)}
 
 scene.add(new THREE.HemisphereLight(0xd8efff,0x4c5541,1.65));
 const sun=new THREE.DirectionalLight(0xffe1b4,2.35);sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(isMobileGPU?2048:3072,isMobileGPU?2048:3072);sun.shadow.camera.left=-650;sun.shadow.camera.right=650;sun.shadow.camera.top=650;sun.shadow.camera.bottom=-650;sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.018;sun.shadow.radius=5;sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.camera.far=240;scene.add(sun);
@@ -367,7 +354,10 @@ const cityCollisionMeshes=[];
 const cityRaycaster=new THREE.Raycaster();
 const garageGroup=new THREE.Group();scene.add(garageGroup);
 const garageFloor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x252a30,roughness:.72,metalness:.18}));garageFloor.rotation.x=-Math.PI/2;garageFloor.position.y=-.12;garageGroup.add(garageFloor);
-// Planar garage reflection removed to avoid the unwanted mirror effect.
+if(Reflector){
+ const garageReflector=new Reflector(new THREE.PlaneGeometry(82,82),{clipBias:.003,textureWidth:isMobileGPU?512:1024,textureHeight:isMobileGPU?512:1024,color:0x66717d});
+ garageReflector.rotation.x=-Math.PI/2;garageReflector.position.y=-.105;garageReflector.material.transparent=true;garageReflector.material.opacity=.34;garageGroup.add(garageReflector);
+}else console.warn('Garage planar reflection disabled; the rest of the game will continue loading.');
 
 const garageWallMat=new THREE.MeshStandardMaterial({color:0x171c23,roughness:.88});function garageWall(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),garageWallMat);m.position.set(x,y,z);garageGroup.add(m)}garageWall(90,16,1,0,8,-17);garageWall(1,16,36,-22,8,0);garageWall(1,16,36,22,8,0);
 const garageCeiling=new THREE.Mesh(new THREE.PlaneGeometry(44,36),new THREE.MeshStandardMaterial({color:0x252a31,roughness:.9}));garageCeiling.rotation.x=Math.PI/2;garageCeiling.position.y=15;garageGroup.add(garageCeiling);
@@ -1338,7 +1328,7 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
  const motionVelocity=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
  // Keep image clarity identical at every vehicle speed; disable speed-dependent motion blur.
  const motionStrength=0;
- renderMotionFrame(motionVelocity,motionStrength);
+ renderer.render(scene,camera);
 }
 car.visible=true;
 // Re-apply the selected vehicle after all car groups and UI handlers exist.
@@ -1370,6 +1360,6 @@ if(failedAssets.length){
  else document.querySelector('#loading-copy').textContent='خطا در ورود به گاراژ؛ پیام خطا را بررسی کن.';
 }
 animate();
-function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale));motionTarget.setSize(Math.max(1,Math.floor(w*Math.min(devicePixelRatio||1,renderScale)*.85)),Math.max(1,Math.floor(h*Math.min(devicePixelRatio||1,renderScale)*.85)))}
+function resizeGame(){const portrait=matchMedia('(orientation:portrait)').matches&&document.body.classList.contains('force-landscape');const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale))}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
 </script></body></html>
