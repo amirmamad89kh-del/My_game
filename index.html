@@ -232,7 +232,8 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
  const label=assetLabel(url);
  setLoadingStatus('در حال دریافت '+label+'…');
  let settled=false;
- const assetTimeout=setTimeout(()=>finish(false,new Error('Timeout: '+String(url))),30000);
+ const timeoutMs=String(url).includes('3d-city-downtown')?120000:60000;
+ const assetTimeout=setTimeout(()=>finish(false,new Error('Timeout after '+Math.round(timeoutMs/1000)+' seconds: '+String(url))),timeoutMs);
  const finish=(ok,value)=>{
   if(settled)return;settled=true;clearTimeout(assetTimeout);
   if(ok){
@@ -245,7 +246,7 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
    setLoadingStatus('بارگذاری '+label+' انجام شد؛ '+amirAssetsCompleted+' از '+total+' فایل آماده است.');
    resolveTask(value);
   }else{
-   setLoadingStatus('دریافت '+label+' بیش از ۳۰ ثانیه طول کشید؛ از ادامه بارگذاری آن صرف‌نظر شد.');
+   setLoadingStatus('دریافت '+label+' در مهلت تعیین‌شده کامل نشد؛ از ادامه بارگذاری آن صرف‌نظر شد.');
    rejectTask(value instanceof Error?value:new Error(String(value||'GLB load failed')));
   }
  };
@@ -890,7 +891,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
 const peugeot206Model=new THREE.Group();peugeot206Model.name='PEUGEOT_206';peugeot206Model.visible=false;car.add(peugeot206Model);
 const peugeot206Wheels=[];const peugeot206FrontWheels=[];const peugeot206RearWheels=[];let peugeot206Wheelbase=2.55; // measured from the actual front/rear axle pivots
 // Load from the same GitHub Pages origin to avoid cross-origin/raw-host failures.
-const peugeot206Url='./peugeot-206.glb';
+const peugeot206Url='./peugeot-206(1).glb';
 new GLTFLoader().load(peugeot206Url,gltf=>{
  try{
  const model=gltf.scene;model.updateMatrixWorld(true);
