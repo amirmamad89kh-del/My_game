@@ -102,6 +102,8 @@ window.addEventListener('unhandledrejection',event=>{
 setTimeout(()=>{
  const pct=document.querySelector('#loading-percent')?.textContent||'';
  if(pct!=='۱۰۰٪'&&!amirBoot.activated){
+  const screen=document.querySelector('#startscreen');
+  if(screen)screen.classList.add('error');
   const copy=document.querySelector('#loading-copy');
   if(copy)copy.textContent=amirBoot.lastError?'خطای شروع بازی: '+amirBoot.lastError:'شروع بازی متوقف شده؛ خطای فنی در کنسول ثبت شد.';
   const fill=document.querySelector('#loading-fill');
