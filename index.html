@@ -208,7 +208,7 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  cityMap.updateMatrixWorld(true);
  const scaledBounds=new THREE.Box3().setFromObject(cityMap);
  const scaledCenter=scaledBounds.getCenter(new THREE.Vector3());
- cityMap.position.set(-scaledCenter.x,-scaledBounds.min.y,-scaledCenter.z);
+ // The GLB road surface is authored at local Y=0.035; align the map to the car's ground plane instead of the lowest decorative mesh (which may be below the road).\n  cityMap.position.set(-scaledCenter.x,0,-scaledCenter.z);
  cityMap.updateMatrixWorld(true);
  cityMap.traverse(obj=>{
   if(obj.isMesh){
