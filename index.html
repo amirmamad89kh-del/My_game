@@ -33,6 +33,15 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .gear-option.active{background:#d72d50;border-color:#ff9caf;box-shadow:0 0 12px #d72d5066}
 @media (orientation:portrait){body.force-landscape #gear-selector{right:max(12px,env(safe-area-inset-right))}}
 
+
+#pause-settings{position:absolute;right:max(68px,calc(env(safe-area-inset-right) + 68px));top:27%;transform:translateY(-50%);width:44px;height:44px;border-radius:12px;border:1px solid #ffffff55;background:#07101ddd;color:#fff;font-size:23px;z-index:6;pointer-events:auto;display:grid;place-items:center;backdrop-filter:blur(8px)}
+#pause-menu{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:20px;background:#02050acc;backdrop-filter:blur(7px);pointer-events:auto}
+#pause-menu.open{display:flex}
+.pause-card{width:min(82vw,330px);padding:22px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#172333f5,#080e18f5);box-shadow:0 18px 60px #000b;text-align:center}
+.pause-card h2{margin:0 0 18px;font-size:20px;color:#fff}
+.pause-action{display:block;width:100%;margin-top:11px;padding:14px 12px;border:1px solid #ffffff35;border-radius:12px;background:#1c3045;color:#fff;font: bold 16px Tahoma}
+.pause-action.primary{background:#bd294f;border-color:#ff7895}
+
 #startscreen{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#05070b url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2000&q=90') center 55%/cover no-repeat;text-align:center;padding:12px}
 #startscreen:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#02050a88,#02050a55 45%,#02050acc)}
 .startcard{position:relative;width:min(86vw,560px);padding:16px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;backdrop-filter:none}
@@ -75,6 +84,8 @@ button:active{filter:brightness(1.35)}
   <button class="gear-option" data-gear="N">N</button>
   <button class="gear-option active" data-gear="D">D</button>
  </div>
+ <button id="pause-settings" aria-label="تنظیمات بازی" title="تنظیمات">⚙</button>
+ <div id="pause-menu" role="dialog" aria-modal="true" aria-label="منوی بازی"><div class="pause-card"><h2>منوی بازی</h2><button class="pause-action primary" id="pause-resume">ادامه بازی</button><button class="pause-action" id="pause-garage">گاراژ</button></div></div>
  <div class="controls">
   <div class="pedals"><button class="steer-btn" id="left" aria-label="چپ">◀</button><button class="steer-btn" id="right" aria-label="راست">▶</button></div>
   <div class="pedals">
@@ -968,6 +979,20 @@ function setGear(next){
  gearGauge.textContent=gearMode==='D'?'D1':gearMode;
 }
 gearButtons.forEach(b=>b.addEventListener('click',()=>setGear(b.dataset.gear)));
+const pauseMenu=document.querySelector('#pause-menu');
+document.querySelector('#pause-settings').addEventListener('click',()=>pauseMenu.classList.add('open'));
+document.querySelector('#pause-resume').addEventListener('click',()=>pauseMenu.classList.remove('open'));
+document.querySelector('#pause-garage').addEventListener('click',()=>{
+ pauseMenu.classList.remove('open');
+ started=false;gas=brake=left=right=drifting=false;steer=0;
+ city.visible=false;ground.visible=false;garageGroup.visible=true;
+ document.querySelector('#hud').style.display='none';
+ mainMenu.style.display='block';
+ document.querySelector('#car-picker').classList.remove('open');
+ car.position.set(0,0,0);car.rotation.set(0,0,0);
+ cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;
+ resizeGame();
+});
 
 hold(document.querySelector('#left'),()=>{left=true;right=false;steer=1},()=>{left=false;steer=right?-1:0});
 hold(document.querySelector('#right'),()=>{right=true;left=false;steer=-1},()=>{right=false;steer=left?1:0});
