@@ -71,10 +71,13 @@ jobs:
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
+          name: pages-${{ github.run_id }}
           path: .
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pages-${{ github.run_id }}
       - name: Verify the published site in Chromium
         env:
           BASE_URL: ${{ steps.deployment.outputs.page_url }}
