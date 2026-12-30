@@ -101,7 +101,7 @@ button:active{filter:brightness(1.35)}
 <script>
 (()=>{
  const box=document.getElementById('loading-diagnostic');
- window.addEventListener('error',event=>{const detail=event.error?.stack||event.message||'خطای نامشخص';console.error('AMIR loading runtime error',detail);if(box){box.textContent='خطای اجرایی: '+(event.message||'نامشخص')+' | '+(event.filename||'')+':'+(event.lineno||0)+':'+(event.colno||0);box.classList.add('visible');}});
+ window.addEventListener('error',event=>{const stack=String(event.error?.stack||'').split('\n').slice(0,4).join(' ← ');const location=(event.filename||'فایل نامشخص')+':'+(event.lineno||0)+':'+(event.colno||0);const detail=(event.message||'خطای نامشخص')+' | '+location+(stack?' | '+stack:'');console.error('AMIR loading runtime error',detail,event.error);window.__AMIR_BOOT_ERROR__=detail;if(box){box.textContent='خطای اجرایی: '+detail;box.classList.add('visible');}});
  window.addEventListener('unhandledrejection',event=>{const reason=event.reason;console.error('AMIR unhandled promise rejection',reason?.stack||reason);if(box){box.textContent='خطای پردازش ناهمگام: '+(reason?.message||String(reason||'نامشخص'));box.classList.add('visible');}});
  let last='',changedAt=Date.now(),reported=false,checking=false;
  const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -121,7 +121,7 @@ button:active{filter:brightness(1.35)}
    box.textContent='توقف روی '+pct+'؛ '+cause+(status?' | مرحله: '+status:'')+' | بررسی اتصال: '+(online?'متصل':'قطع');
   }
  }
- window.addEventListener('error',e=>{window.__AMIR_BOOT_ERROR__=e.message||'خطای جاوااسکریپت';});
+ window.addEventListener('error',e=>{window.__AMIR_BOOT_ERROR__=(e.message||'خطای جاوااسکریپت')+' | '+(e.filename||'فایل نامشخص')+':'+(e.lineno||0)+':'+(e.colno||0)+' | '+String(e.error?.stack||'').split('\n').slice(0,3).join(' ← ');});
  window.addEventListener('unhandledrejection',e=>{window.__AMIR_BOOT_ERROR__=e.reason?.message||String(e.reason||'خطای دریافت فایل');});
  setInterval(inspect,500);
 })();
@@ -129,10 +129,10 @@ button:active{filter:brightness(1.35)}
 <script type="module">
 const amirBoot={lastError:'',activated:false};
 window.addEventListener('error',event=>{
- amirBoot.lastError=event.message||'خطای اجرای جاوااسکریپت';
+ amirBoot.lastError=(event.message||'خطای اجرای جاوااسکریپت')+' | '+(event.filename||'فایل نامشخص')+':'+(event.lineno||0)+':'+(event.colno||0)+' | '+String(event.error?.stack||'').split('\n').slice(0,3).join(' ← ');
  const p=document.querySelector('#loading-copy');
  if(p)p.textContent='خطای اجرا: '+amirBoot.lastError;
- console.error('AMIR BOOT ERROR',event.error||event.message,event.filename,event.lineno);
+ console.error('AMIR BOOT ERROR',event.error||event.message,event.filename,event.lineno,event.colno,event.error?.stack);
 });
 window.addEventListener('unhandledrejection',event=>{
  amirBoot.lastError=event.reason?.message||String(event.reason||'خطای بارگذاری');
