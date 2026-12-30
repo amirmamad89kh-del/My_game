@@ -54,9 +54,12 @@ jobs:
           unzip -o /tmp/godot-4.3-templates.tpz -d "$HOME/.local/share/godot/export_templates/4.3.stable"
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/templates/android_debug.apk"
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/templates/android_release.apk"
-          godot --headless --editor --path godot --install-android-build-template
-          test -d godot/android/build
-          echo "Godot Android templates installed successfully."
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          test -s "$TEMPLATE_DIR/android_source.zip"
+          mkdir -p godot/android/build
+          unzip -q -o "$TEMPLATE_DIR/android_source.zip" -d godot/android/build
+          test -s godot/android/build/build.gradle
+          echo "Godot Android build template extracted directly; no editor download step needed."
 
       - name: Export standalone Android APK
         run: |
