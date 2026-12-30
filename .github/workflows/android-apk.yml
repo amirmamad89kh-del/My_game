@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "android/**"
+      - ".github/workflows/android-apk.yml"
 permissions:
   contents: read
   actions: write
@@ -26,7 +27,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - name: Install Gradle
         run: |
-          curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
+          curl -fL https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
       - name: Package offline game assets
@@ -35,32 +36,9 @@ jobs:
           mkdir -p android/app/src/main/res/drawable-nodpi
           base64 -d android/icon-assets/ic_launcher.jpg.b64 > android/app/src/main/res/drawable-nodpi/ic_launcher.jpg
           cp index.html android/app/src/main/assets/index.html
-          cp 3d-city-downtown-9-high.glb android/app/src/main/assets/3d-city-downtown-9-high.glb
-          npm install --prefix /tmp/amir-three three@0.160.0 esbuild@0.24.0
-          cat > /tmp/amir-three/entry.js <<'EOF'
-          import * as THREE from 'three';
-          import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-          import { Reflector } from 'three/addons/objects/Reflector.js';
-          window.__AMIR_THREE__ = { THREE, GLTFLoader, Reflector };
-          EOF
-          /tmp/amir-three/node_modules/.bin/esbuild /tmp/amir-three/entry.js --bundle --format=iife --platform=browser --outfile=android/app/src/main/assets/three-bundle.js
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/assets/index.html")
-          s = p.read_text()
-          # Inject the local engine before calculating replacement offsets. Inserting it
-          # afterward shifts every index and corrupts the boot watchdog/module script.
-          s = s.replace("</head>", '<script src="./three-bundle.js"></script>\n</head>')
-          start = s.index("let THREE;")
-          end = s.index("// Track every GLB request", start)
-          bundled = "const runtime = window.__AMIR_THREE__;\nif (!runtime || !runtime.THREE || !runtime.GLTFLoader || !runtime.Reflector) { const message = 'خطا: موتور سه‌بعدی داخل APK بارگذاری نشد (three-bundle.js).'; const status = document.querySelector('#loading-status'); const percent = document.querySelector('#loading-percent'); if (status) status.textContent = message; if (percent) percent.textContent = 'خطای موتور'; throw new Error(message); }\nconst THREE = runtime.THREE;\nconst GLTFLoader = runtime.GLTFLoader;\nconst Reflector = runtime.Reflector;\nconst loadingStatus = document.querySelector('#loading-status');\nfunction setLoadingStatus(message) { if (loadingStatus) loadingStatus.textContent = message; }\n"
-          p.write_text(s[:start] + bundled + s[end:])
-          PY
-          curl -fL https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa -o android/app/src/main/assets/drag-car.glb
-          curl -fL https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/gt-race-car.glb -o android/app/src/main/assets/gt-race-car.glb
-          curl -fL https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/1990s-tuner-coupe.glb -o android/app/src/main/assets/1990s-tuner-coupe.glb
-          curl -fL 'https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb' -o android/app/src/main/assets/peugeot-206.glb
-          sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js#./three.module.js#g; s#https://unpkg.com/three@0.160.0/build/three.module.js#./three.module.js#g; s#https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js#./GLTFLoader.js#g; s#https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js#./GLTFLoader.js#g; s#https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa#./drag-car.glb#g; s#https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/gt-race-car.glb#./gt-race-car.glb#g; s#https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/1990s-tuner-coupe.glb#./1990s-tuner-coupe.glb#g; s#https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/peugeot-206(1).glb#./peugeot-206.glb#g; s#https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/3d-city-downtown-9-high.glb#./3d-city-downtown-9-high.glb#g' android/app/src/main/assets/index.html
+          test -s android/app/src/main/assets/index.html
+          test -s android/app/src/main/res/drawable-nodpi/ic_launcher.jpg
+          echo "Standalone game HTML and launcher icon packaged."
       - name: Build debug APK
         run: gradle --no-daemon -p android assembleDebug
       - uses: actions/upload-artifact@v4
