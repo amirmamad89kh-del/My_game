@@ -960,10 +960,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  warning.textContent='بارگذاری پژو ۲۰۶ ناموفق شد؛ اتصال اینترنت یا فایل مدل مشکل دارد.';
 });
 car.position.set(0,0,0);
-// Spacing between the decorative traffic vehicles in the scaled city scene.
-const STEP=42;
-const traffic=[];
-for(let i=0;i<8;i++){const g=new THREE.Group();box(g,1.8,.66,3.7,[0x777f8b,0x244e6a,0xd4d0c5,0x555d68][i%4],0,.7,0);box(g,1.45,.62,1.65,0x263542,0,1.25,-.2);g.position.set((i%2?1:-1)*STEP*(1+Math.floor(i/2)),0,(i%3-1)*STEP*2);g.rotation.y=(i%2?Math.PI/2:0);scene.add(g);traffic.push(g)}
+// City traffic vehicles temporarily disabled; they will be reintroduced after redesign.
 let started=false,gas=false,brake=false,left=false,right=false,drifting=false,nitroHeld=false,nitroUnlocked=false,speed=0,score=0,steer=0,heading=0,gearMode='D',autoGear=1,shiftTimer=0,rpmNow=850,cameraMode='chase',clock=new THREE.Clock();const upgrades={speed:0,body:0,gear:0,accel:0,tires:0,nitro:1};
 const speedEl=document.querySelector('#speed'),scoreEl=document.querySelector('#score'),startScreen=document.querySelector('#startscreen');
 const mainMenu=document.querySelector('#mainmenu');window.__amirActivateGame=()=>{try{if(started)return true;car.visible=true;document.body.classList.add('force-landscape');startScreen.style.setProperty('display','none','important');mainMenu.style.setProperty('display','block','important');garageGroup.visible=true;city.visible=false;ground.visible=false;document.querySelector('#hud').style.display='none';car.position.set(0,0,0);car.rotation.set(0,0,0);cameraMode='orbit';orbitYaw=.32;orbitPitch=.20;orbitDistance=10.8;resizeGame();amirBoot.activated=true;console.info('AMIR DRIVE startup: garage activated');return true}catch(activationError){console.error('AMIR DRIVE activation failed',activationError);const msg=document.createElement('div');msg.textContent='خطای ورود به گاراژ: '+(activationError?.message||'نامشخص');msg.style.cssText='position:fixed;z-index:99999;top:10px;left:10px;right:10px;padding:12px;background:#8b1028;color:white;font:14px Tahoma;border-radius:8px';document.body.appendChild(msg);return false}};function enterCity(){started=true;mainMenu.style.display='none';garageGroup.visible=false;city.visible=true;ground.visible=true;document.querySelector('#hud').style.display='block';cameraMode='chase';orbitYaw=0;orbitPitch=.30;orbitDistance=10.6;car.position.set(0,0,0);car.rotation.set(0,0,0);try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}resizeGame()}document.querySelector('#enter-city').addEventListener('click',enterCity);document.querySelector('#choose-car').addEventListener('click',()=>document.querySelector('#car-picker').classList.toggle('open'));document.querySelector('#close-picker').addEventListener('click',()=>document.querySelector('#car-picker').classList.remove('open'));function selectCar(kind){
@@ -1095,20 +1092,10 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
   const distance=direction*speed/3.6*dt*2.15*(1+upgrades.tires*.015);
   const nextX=car.position.x+Math.sin(heading)*distance;
   const nextZ=car.position.z+Math.cos(heading)*distance;
-  // Stop at static city geometry instead of driving through houses or solid objects.
-  // Use a conservative vehicle footprint that works for every selected car.
-  const halfWidth=1.28,halfLength=2.45,clearance=.12;
-  let blocked=false;
-  for(const obstacle of cityColliders){
-   if(car.position.y+1.65<obstacle.minY||car.position.y+.18>obstacle.maxY)continue;
-   if(nextX+halfWidth>obstacle.minX-clearance&&nextX-halfWidth<obstacle.maxX+clearance&&
-      nextZ+halfLength>obstacle.minZ-clearance&&nextZ-halfLength<obstacle.maxZ+clearance){blocked=true;break;}
-  }
-  if(blocked){
-   speed=0;gas=false;
-  }else{
-   car.position.x=nextX;car.position.z=nextZ;
-  }
+  // Temporary: disable coarse city AABB blocking. Merged city meshes can have
+  // oversized bounds that overlap clear road space and falsely stop the vehicle.
+  // Rebuild precise building-only collision shapes before enabling obstacles again.
+  car.position.x=nextX;car.position.z=nextZ;
   car.rotation.y=heading;car.rotation.z=0; // Steering must turn the front wheels, never roll/tilt the whole car.
   // Soft shared suspension response: damped body travel reacts to speed and steering.
   const suspensionTarget=(speed>12?Math.sin(performance.now()*.012+car.position.z*.09)*Math.min(.045,speed*.00016):0);
