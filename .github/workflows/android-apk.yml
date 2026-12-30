@@ -40,7 +40,8 @@ jobs:
           cat > /tmp/amir-three/entry.js <<'EOF'
           import * as THREE from 'three';
           import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-          window.__AMIR_THREE__ = { THREE, GLTFLoader };
+          import { Reflector } from 'three/addons/objects/Reflector.js';
+          window.__AMIR_THREE__ = { THREE, GLTFLoader, Reflector };
           EOF
           /tmp/amir-three/node_modules/.bin/esbuild /tmp/amir-three/entry.js --bundle --format=iife --platform=browser --outfile=android/app/src/main/assets/three-bundle.js
           python3 - <<'PY'
@@ -52,7 +53,7 @@ jobs:
           s = s.replace("</head>", '<script src="./three-bundle.js"></script>\n</head>')
           start = s.index("let THREE;")
           end = s.index("// Track every GLB request", start)
-          bundled = "const runtime = window.__AMIR_THREE__;\nif (!runtime || !runtime.THREE || !runtime.GLTFLoader) { const message = 'خطا: موتور سه‌بعدی داخل APK بارگذاری نشد (three-bundle.js).'; const status = document.querySelector('#loading-status'); const percent = document.querySelector('#loading-percent'); if (status) status.textContent = message; if (percent) percent.textContent = 'خطای موتور'; throw new Error(message); }\nconst THREE = runtime.THREE;\nconst GLTFLoader = runtime.GLTFLoader;\nconst loadingStatus = document.querySelector('#loading-status');\nfunction setLoadingStatus(message) { if (loadingStatus) loadingStatus.textContent = message; }\n"
+          bundled = "const runtime = window.__AMIR_THREE__;\nif (!runtime || !runtime.THREE || !runtime.GLTFLoader || !runtime.Reflector) { const message = 'خطا: موتور سه‌بعدی داخل APK بارگذاری نشد (three-bundle.js).'; const status = document.querySelector('#loading-status'); const percent = document.querySelector('#loading-percent'); if (status) status.textContent = message; if (percent) percent.textContent = 'خطای موتور'; throw new Error(message); }\nconst THREE = runtime.THREE;\nconst GLTFLoader = runtime.GLTFLoader;\nconst Reflector = runtime.Reflector;\nconst loadingStatus = document.querySelector('#loading-status');\nfunction setLoadingStatus(message) { if (loadingStatus) loadingStatus.textContent = message; }\n"
           p.write_text(s[:start] + bundled + s[end:])
           PY
           curl -fL https://cdn.mint.gg/owned-artifacts/63e3728e1ed8a06904fe111832a63cb8ed1b875874a087b5fb8c794310598aaa -o android/app/src/main/assets/drag-car.glb
