@@ -208,7 +208,18 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  cityMap.updateMatrixWorld(true);
  const scaledBounds=new THREE.Box3().setFromObject(cityMap);
  const scaledCenter=scaledBounds.getCenter(new THREE.Vector3());
- // The GLB road surface is authored at local Y=0.035; align the map to the car's ground plane instead of the lowest decorative mesh (which may be below the road).\n  cityMap.position.set(-scaledCenter.x,0,-scaledCenter.z);
+ // Align using the actual Road mesh, not decorative objects in the full city bounds.
+ cityMap.position.set(-scaledCenter.x,0,-scaledCenter.z);
+ cityMap.updateMatrixWorld(true);
+ let roadSurfaceY=null;
+ cityMap.traverse(obj=>{
+  if(obj.isMesh&&/^(Road|Roads|Asphalt)$/i.test(obj.name)){
+   const roadBounds=new THREE.Box3().setFromObject(obj);
+   if(Number.isFinite(roadBounds.min.y))roadSurfaceY=roadSurfaceY===null?roadBounds.min.y:Math.min(roadSurfaceY,roadBounds.min.y);
+  }
+ });
+ cityMap.position.y=roadSurfaceY===null?-scaledBounds.min.y:-roadSurfaceY;
+ cityMap.updateMatrixWorld(true);
  cityMap.updateMatrixWorld(true);
  cityMap.traverse(obj=>{
   if(obj.isMesh){
