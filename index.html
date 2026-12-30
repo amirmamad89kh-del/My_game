@@ -69,7 +69,36 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 @media (orientation:landscape){#rotate{display:none}}
 @media (orientation:portrait){body.force-landscape #game,body.force-landscape #hud{width:100dvh;height:100vw;inset:auto;top:calc((100dvh - 100vw)/2);left:calc((100vw - 100dvh)/2);right:auto;bottom:auto;transform:rotate(90deg);transform-origin:center}body.force-landscape #rotate{display:none!important}}
 button:active{filter:brightness(1.35)}
-#loading-diagnostic{display:none;position:fixed;z-index:200;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,760px);padding:9px 13px;border:1px solid #ff6b7d99;border-radius:10px;background:#210b12ed;color:#ffe4e8;text-align:center;font:700 12px/1.8 Tahoma,Arial,sans-serif;direction:rtl;overflow-wrap:anywhere;box-shadow:0 5px 24px #000b}#loading-diagnostic.visible{display:block}\n@media (orientation:portrait){#startscreen{width:100dvh;height:100vw;inset:auto;top:calc((100dvh - 100vw)/2);left:calc((100vw - 100dvh)/2);transform:rotate(90deg);transform-origin:center}#loading-diagnostic{top:8px;left:50%;width:min(90dvh,760px)}}\n</style>
+#loading-diagnostic{display:none;position:fixed;z-index:200;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,760px);padding:9px 13px;border:1px solid #ff6b7d99;border-radius:10px;background:#210b12ed;color:#ffe4e8;text-align:center;font:700 12px/1.8 Tahoma,Arial,sans-serif;direction:rtl;overflow-wrap:anywhere;box-shadow:0 5px 24px #000b}#loading-diagnostic.visible{display:block}\n@media (orientation:portrait){#startscreen{width:100dvh;height:100vw;inset:auto;top:calc((100dvh - 100vw)/2);left:calc((100vw - 100dvh)/2);transform:rotate(90deg);transform-origin:center}#loading-diagnostic{top:8px;left:50%;width:min(90dvh,760px)}}\n
+/* Loading screen: keep the progress bar horizontal in landscape layout. */
+@media (orientation: portrait) {
+  #startscreen {
+    position: fixed !important;
+    width: 100dvh !important;
+    height: 100vw !important;
+    inset: auto !important;
+    top: calc((100dvh - 100vw) / 2) !important;
+    left: calc((100vw - 100dvh) / 2) !important;
+    padding: 10px !important;
+    transform: rotate(90deg) !important;
+    transform-origin: center center !important;
+  }
+  #startscreen .startcard {
+    width: min(78dvh, 620px) !important;
+    max-width: 88dvh !important;
+    padding: 10px !important;
+  }
+  #startscreen .loading-track {
+    width: min(72dvh, 520px) !important;
+    height: 12px !important;
+    margin: 0 auto 10px !important;
+  }
+  #startscreen #loading-status { width: min(76dvh, 560px) !important; }
+}
+@media (orientation: landscape) {
+  #startscreen .loading-track { width: min(72vw, 520px); }
+}
+</style>
 <script>
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>{
@@ -174,14 +203,20 @@ const loadingStatus=document.querySelector('#loading-status');
 function setLoadingStatus(message){
  if(loadingStatus)loadingStatus.textContent=message;
 }
+function setLoadingProgress(value){
+ const pct=Math.max(0,Math.min(99,Math.round(Number(value)||0)));
+ const fill=document.querySelector('#loading-fill');
+ const percent=document.querySelector('#loading-percent');
+ if(fill)fill.style.width=pct+'%';
+ if(percent)percent.textContent=pct.toLocaleString('fa-IR')+'٪';
+}
 function importWithTimeout(url,ms,label){
  return Promise.race([
   import(url),
   new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timeout')),ms))
  ]);
 }
-document.querySelector('#loading-percent').textContent='۲٪';
-document.querySelector('#loading-fill').style.width='2%';
+setLoadingProgress(2);
 setLoadingStatus('در حال دریافت موتور سه‌بعدی از سرور اصلی…');
 try{
  THREE=await importWithTimeout('https://unpkg.com/three@0.160.0/build/three.module.js',12000,'Primary Three.js');
@@ -196,6 +231,7 @@ try{
   throw fallbackError;
  }
 }
+setLoadingProgress(8);
 let Reflector;
 setLoadingStatus('در حال دریافت سامانه بازتاب نور…');
 try{
@@ -209,6 +245,7 @@ try{
   Reflector=null;
  }
 }
+setLoadingProgress(12);
 let GLTFLoader;
 setLoadingStatus('موتور دریافت شد؛ در حال دریافت بارگذار مدل‌ها…');
 try{
@@ -224,6 +261,7 @@ try{
   throw loaderFallbackError;
  }
 }
+setLoadingProgress(15);
 // Track every GLB request so the loading screen cannot finish before all assets are ready.
 const amirAssetTasks=[];
 let amirAssetsCompleted=0;
@@ -284,8 +322,7 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
 };
 document.querySelector('#loading-copy').textContent='در حال آماده‌سازی موتور بازی…';
 setLoadingStatus('در حال راه‌اندازی موتور سه‌بعدی…');
-document.querySelector('#loading-fill').style.width='5%';
-document.querySelector('#loading-percent').textContent='۵٪';
+setLoadingProgress(15);
 const root=document.querySelector('#game'),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ac4d3);scene.fog=new THREE.Fog(0x9ac4d3,180,1800);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,3000);
