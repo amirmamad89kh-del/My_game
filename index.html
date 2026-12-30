@@ -302,7 +302,7 @@ function enhanceVehicleMaterials(rootNode){
   if(!obj.isMesh||!obj.material)return;
   const original=Array.isArray(obj.material)?obj.material:[obj.material];
   const enhanced=original.map(source=>{
-   if(!source||!source.isMeshStandardMaterial)return source;
+   if(!source||!source.isMeshStandardMaterial)return source;if(source.isMeshPhysicalMaterial){source.clearcoat=Math.max(source.clearcoat||0,.82);source.clearcoatRoughness=Math.min(source.clearcoatRoughness??.16,.16);source.roughnessMap=source.roughnessMap||vehicleRoughnessMap;return source;}
    const label=((obj.name||'')+' '+(source.name||'')).toLowerCase();
    const isRubber=/tire|tyre|rubber|wheel|seat|interior|glass|window|lens|lamp/.test(label)||source.roughness>.82;
    const physical=new THREE.MeshPhysicalMaterial().copy(source);
@@ -614,7 +614,7 @@ new GLTFLoader().load(purpleModelUrl,gltf=>{
   });
   if(!meshCount)throw new Error('Purple GLB has no visible meshes');
   model.name='DRAG_RACING_MUSCLE_CAR';
-  enhanceVehicleMaterials(model);purpleModel.add(model);
+  enhanceVehicleMaterials(model);enhanceVehicleMaterials(model);purpleModel.add(model);
   purpleReady=true;
   proceduralCarParts.forEach(part=>part.visible=false);
   purpleModel.visible=selectedCar==='purple';
@@ -661,6 +661,7 @@ for(const side of [-1,1])for(const z of [-1.34,1.34]){
 box(camaroModel,1.78,.16,.22,camDark,0,.51,2.13,.42,.25);
 box(camaroModel,1.82,.15,.22,camDark,0,.52,-2.13,.42,.25);
 box(camaroModel,1.35,.09,.18,camDark,0,1.38,-1.63,.32,.25);
+enhanceVehicleMaterials(camaroModel);
 // Keep the built-in car visible until the GLB model has loaded successfully.
 // Build steering pivots for named front-wheel assemblies on every imported car.
 const universalFrontWheels={purple:[],camaro:[],bluecustom:[]};
@@ -842,6 +843,7 @@ new GLTFLoader().load(blueCustomUrl,gltf=>{
  });
  if(meshCount===0){console.error('Blue Custom GLB contains no meshes');blueCustomModel.visible=false;return;}
  configureCarGlassAndInterior(model,'bluecustom',dims);
+  enhanceVehicleMaterials(model);
   blueCustomModel.add(model);
  blueCustomReady=true;
  blueCustomModel.visible=selectedCar==='bluecustom';
@@ -1075,7 +1077,7 @@ new GLTFLoader().load(peugeot206Url,gltf=>{
  const driverSeatX=driverSideSign*finalDims.x*.30;
  // Place the eye point behind the steering wheel, not over the dashboard.
  window.__amirInteriorCameras.peugeot206={position:[driverSeatX*.92,Math.max(.88,finalDims.y*.63),-finalDims.z*.10],target:[driverSeatX*.92,Math.max(.80,finalDims.y*.58),finalDims.z*.52]};
- peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
+ enhanceVehicleMaterials(model);peugeot206Model.add(model);peugeot206Ready=true;peugeot206Model.visible=selectedCar==='peugeot206';
  document.getElementById('car-load-notice')?.remove();
  console.info('Peugeot 206 loaded',{meshCount,wheelPivotCount:peugeot206Wheels.length,dimensions:finalDims.toArray(),polygonDensity4x:subdivisionStats});
  }catch(processError){
