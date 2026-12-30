@@ -320,8 +320,25 @@ function enhanceVehicleMaterials(rootNode){
    if(!source||!source.isMeshStandardMaterial)return source;if(source.isMeshPhysicalMaterial){source.clearcoat=Math.max(source.clearcoat||0,.82);source.clearcoatRoughness=Math.min(source.clearcoatRoughness??.16,.16);source.roughnessMap=source.roughnessMap||vehicleRoughnessMap;return source;}
    const label=((obj.name||'')+' '+(source.name||'')).toLowerCase();
    const isRubber=/tire|tyre|rubber|wheel|seat|interior|glass|window|lens|lamp/.test(label)||source.roughness>.82;
-   source.color=source.color||new THREE.Color(0xffffff);source.emissive=source.emissive||new THREE.Color(0x000000);source.normalScale=source.normalScale||new THREE.Vector2(1,1);source.clearcoatNormalScale=source.clearcoatNormalScale||new THREE.Vector2(1,1);source.iridescenceThicknessRange=source.iridescenceThicknessRange||[100,400];const physical=new THREE.MeshPhysicalMaterial().copy(source);
-   physical.roughnessMap=physical.roughnessMap||vehicleRoughnessMap;
+   // Build a fresh physical material from validated fields. Avoid Material.copy(source):
+   // imported GLB materials can expose incomplete color/vector fields in some Three.js paths.
+   const safeColor=source.color?.isColor?source.color.clone():new THREE.Color(0xffffff);
+   const safeEmissive=source.emissive?.isColor?source.emissive.clone():new THREE.Color(0x000000);
+   const safeNormalScale=source.normalScale?.isVector2?source.normalScale.clone():new THREE.Vector2(1,1);
+   const physical=new THREE.MeshPhysicalMaterial({
+    color:safeColor,emissive:safeEmissive,emissiveIntensity:Number.isFinite(source.emissiveIntensity)?source.emissiveIntensity:1,
+    map:source.map||null,alphaMap:source.alphaMap||null,aoMap:source.aoMap||null,aoMapIntensity:source.aoMapIntensity??1,
+    bumpMap:source.bumpMap||null,bumpScale:source.bumpScale??1,displacementMap:source.displacementMap||null,
+    displacementScale:source.displacementScale??1,displacementBias:source.displacementBias??0,
+    emissiveMap:source.emissiveMap||null,envMap:source.envMap||null,envMapIntensity:source.envMapIntensity??1,
+    lightMap:source.lightMap||null,lightMapIntensity:source.lightMapIntensity??1,
+    metalness:source.metalness??0,metalnessMap:source.metalnessMap||null,
+    normalMap:source.normalMap||null,normalScale:safeNormalScale,
+    roughness:source.roughness??1,roughnessMap:source.roughnessMap||vehicleRoughnessMap,
+    side:source.side??THREE.FrontSide,transparent:!!source.transparent,opacity:source.opacity??1,
+    alphaTest:source.alphaTest??0,depthWrite:source.depthWrite??true,vertexColors:!!source.vertexColors,
+    flatShading:!!source.flatShading,wireframe:!!source.wireframe
+   });
    if(!isRubber){physical.bumpMap=physical.bumpMap||vehicleBumpMap;physical.bumpScale=.009;physical.clearcoat=.82;physical.clearcoatRoughness=.16;}
    physical.needsUpdate=true;return physical;
   });
