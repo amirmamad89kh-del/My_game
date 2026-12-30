@@ -266,7 +266,7 @@ const renderScale=isMobileGPU?2:2.25;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderScale));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
 const motionTarget=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*Math.min(devicePixelRatio||1,renderScale)*.85)),Math.max(1,Math.floor(innerHeight*Math.min(devicePixelRatio||1,renderScale)*.85)),{depthBuffer:true,stencilBuffer:false});
 motionTarget.texture.minFilter=THREE.LinearFilter;motionTarget.texture.magFilter=THREE.LinearFilter;motionTarget.texture.generateMipmaps=false;
-const motionScene=new THREE.Scene(),motionCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const motionScene=new THREE.Scene(),motionCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);motionCamera.position.z=1;
 const motionUniforms={tDiffuse:{value:motionTarget.texture},uDirection:{value:new THREE.Vector2(1,0)},uStrength:{value:0}};
 const motionMaterial=new THREE.ShaderMaterial({uniforms:motionUniforms,vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 uDirection;uniform float uStrength;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv)*0.20;for(int i=1;i<=4;i++){float f=float(i)/4.0;vec2 d=uDirection*uStrength*f;c+=texture2D(tDiffuse,vUv+d)*0.10;c+=texture2D(tDiffuse,vUv-d)*0.10;}gl_FragColor=c;}',depthTest:false,depthWrite:false});
 motionScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),motionMaterial));
