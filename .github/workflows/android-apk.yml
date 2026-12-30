@@ -52,7 +52,7 @@ jobs:
           s = s.replace("</head>", '<script src="./three-bundle.js"></script>\n</head>')
           start = s.index("let THREE;")
           end = s.index("// Track every GLB request", start)
-          bundled = "const THREE = window.__AMIR_THREE__.THREE;\\nconst GLTFLoader = window.__AMIR_THREE__.GLTFLoader;\\n"
+          bundled = "const THREE = window.__AMIR_THREE__.THREE;\nconst GLTFLoader = window.__AMIR_THREE__.GLTFLoader;\n"
           p.write_text(s[:start] + bundled + s[end:])
           p.write_text(s[:start] + bundled + s[end:])
           PY
