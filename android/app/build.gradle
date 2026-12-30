@@ -8,8 +8,8 @@ android {
         applicationId 'com.amirdrive.game.install'
         minSdk 23
         targetSdk 35
-        versionCode 4
-        versionName '1.3' // loading diagnostics build
+        versionCode 5
+        versionName '1.4' // loading diagnostics build
     }
 }
 
