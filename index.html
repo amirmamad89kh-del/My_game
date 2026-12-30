@@ -241,6 +241,8 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),grassMat);ground.
 const city=new THREE.Group();scene.add(city);city.visible=false;
 // Static city collision bounds used by every selectable vehicle.
 const cityColliders=[];
+const cityCollisionMeshes=[];
+const cityRaycaster=new THREE.Raycaster();
 const garageGroup=new THREE.Group();scene.add(garageGroup);
 const garageFloor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x252a30,roughness:.72,metalness:.18}));garageFloor.rotation.x=-Math.PI/2;garageFloor.position.y=-.12;garageGroup.add(garageFloor);
 const garageWallMat=new THREE.MeshStandardMaterial({color:0x171c23,roughness:.88});function garageWall(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),garageWallMat);m.position.set(x,y,z);garageGroup.add(m)}garageWall(90,16,1,0,8,-17);garageWall(1,16,36,-22,8,0);garageWall(1,16,36,22,8,0);
@@ -284,27 +286,33 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  cityMap.position.y=roadSurfaceY===null?-scaledBounds.min.y:-roadSurfaceY;
  cityMap.updateMatrixWorld(true);
  cityMap.updateMatrixWorld(true);
- cityMap.traverse(obj=>{
+ // Remove baked-in traffic vehicles included inside the city GLB.
+const trafficPattern=/car|vehicle|traffic|automobile|sedan|hatchback|taxi|bus|truck|van/i;
+const trafficRoots=new Set();
+cityMap.traverse(obj=>{
+ if(trafficPattern.test(obj.name||'')){let root=obj;while(root.parent&&root.parent!==cityMap)root=root.parent;trafficRoots.add(root);}
+});
+for(const root of trafficRoots){if(root.parent)root.parent.remove(root);}
+cityMap.traverse(obj=>{
   if(obj.isMesh){
    obj.castShadow=true;obj.receiveShadow=true;obj.frustumCulled=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];for(const material of mats){if(material.map){material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);material.map.needsUpdate=true;}if(material.normalMap){material.normalMap.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);material.normalMap.needsUpdate=true;}}}
   }
  });
- // Build conservative static collision bounds for buildings, walls and raised city objects.
- cityColliders.length=0;
- cityMap.updateMatrixWorld(true);
- cityMap.traverse(obj=>{
-  if(!obj.isMesh||!obj.geometry)return;
-  const name=(obj.name||'').toLowerCase();
-  if(/road|street|asphalt|pavement|sidewalk|driveway|terrain|ground|grass|lane|marking|line/i.test(name))return;
-  const b=new THREE.Box3().setFromObject(obj);
-  if(!Number.isFinite(b.min.x)||!Number.isFinite(b.max.z))return;
-  const s=b.getSize(new THREE.Vector3());
-  // Ignore tiny trim and map-wide merged floor meshes; retain building-sized obstacles.
-  if(s.y<1.15||s.x<.35||s.z<.35||s.x>95||s.z>95)return;
-  cityColliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y});
- });
- console.info('City collision bounds ready',cityColliders.length);
- city.add(cityMap);
+ // Use actual city mesh triangles for precise building collision.
+cityCollisionMeshes.length=0;
+cityMap.updateMatrixWorld(true);
+cityMap.traverse(obj=>{
+ if(!obj.isMesh||!obj.geometry)return;
+ const name=(obj.name||'').toLowerCase();
+ if(/road|street|asphalt|pavement|sidewalk|driveway|terrain|ground|grass|lane|marking|line|curb|tree|leaf|lamp|light|sign|pole/i.test(name))return;
+ const box=new THREE.Box3().setFromObject(obj);
+ if(!Number.isFinite(box.min.x)||!Number.isFinite(box.max.z))return;
+ const size=box.getSize(new THREE.Vector3());
+ if(size.y<1.0||size.x<.25||size.z<.25||size.x>45||size.z>45)return;
+ cityCollisionMeshes.push(obj);
+});
+console.info('Precise city collision meshes ready',cityCollisionMeshes.length);
+city.add(cityMap);
  cityMapReady=true;
  console.info('Downtown map loaded',{dimensions:dims.toArray(),scale:mapScale});
 },undefined,error=>{
@@ -1092,10 +1100,16 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
   const distance=direction*speed/3.6*dt*2.15*(1+upgrades.tires*.015);
   const nextX=car.position.x+Math.sin(heading)*distance;
   const nextZ=car.position.z+Math.cos(heading)*distance;
-  // Temporary: disable coarse city AABB blocking. Merged city meshes can have
-  // oversized bounds that overlap clear road space and falsely stop the vehicle.
-  // Rebuild precise building-only collision shapes before enabling obstacles again.
-  car.position.x=nextX;car.position.z=nextZ;
+  // Check the vehicle footprint against building triangles using three forward rays.
+  let blocked=false;
+  const dx=nextX-car.position.x,dz=nextZ-car.position.z,travel=Math.hypot(dx,dz);
+  if(travel>.001&&cityCollisionMeshes.length){
+   const sideX=Math.cos(heading),sideZ=-Math.sin(heading);
+   const origins=[new THREE.Vector3(car.position.x,car.position.y+.72,car.position.z),new THREE.Vector3(car.position.x+sideX*.72,car.position.y+.72,car.position.z+sideZ*.72),new THREE.Vector3(car.position.x-sideX*.72,car.position.y+.72,car.position.z-sideZ*.72)];
+   const direction=new THREE.Vector3(dx/travel,0,dz/travel);
+   for(const origin of origins){cityRaycaster.set(origin,direction);cityRaycaster.far=travel+.9;const hits=cityRaycaster.intersectObjects(cityCollisionMeshes,false);if(hits.length&&hits[0].distance>.08){blocked=true;break;}}
+  }
+  if(!blocked){car.position.x=nextX;car.position.z=nextZ;}else speed=Math.min(speed,2);
   car.rotation.y=heading;car.rotation.z=0; // Steering must turn the front wheels, never roll/tilt the whole car.
   // Soft shared suspension response: damped body travel reacts to speed and steering.
   const suspensionTarget=(speed>12?Math.sin(performance.now()*.012+car.position.z*.09)*Math.min(.045,speed*.00016):0);
