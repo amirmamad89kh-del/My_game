@@ -105,14 +105,13 @@ setTimeout(()=>{
   const screen=document.querySelector('#startscreen');
   if(screen)screen.classList.add('error');
   const copy=document.querySelector('#loading-copy');
-  if(copy)copy.textContent=amirBoot.lastError?'خطای شروع بازی: '+amirBoot.lastError:'شروع بازی متوقف شده؛ خطای فنی در کنسول ثبت شد.';
+  const diagnostic=amirBoot.lastError?'خطای شروع بازی: '+amirBoot.lastError:'شروع بازی متوقف شد؛ خطای جاوااسکریپت ثبت نشده است.';
+  if(copy){copy.textContent=diagnostic;copy.style.setProperty('display','block','important');copy.style.setProperty('color','#ffd2da','important');copy.style.setProperty('font-size','12px','important');}
+  const percent=document.querySelector('#loading-percent');
+  if(percent){percent.textContent=diagnostic;percent.style.direction='rtl';percent.style.fontSize='12px';percent.style.lineHeight='1.8';percent.style.maxWidth='92vw';percent.style.whiteSpace='normal';percent.style.overflowWrap='anywhere';}
   const fill=document.querySelector('#loading-fill');
   if(fill)fill.style.background='#c43b54';
   console.error('AMIR BOOT WATCHDOG',{percent:pct,error:amirBoot.lastError});
-  if(typeof window.__amirActivateGame==='function'){
-   const ok=window.__amirActivateGame();
-   if(ok){amirBoot.activated=true;if(copy)copy.textContent='گاراژ باز شد؛ در حال راه‌اندازی…';}
-  }
  }
 },12000);
 let THREE;
