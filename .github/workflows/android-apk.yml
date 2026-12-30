@@ -32,6 +32,8 @@ jobs:
       - name: Package offline game assets
         run: |
           mkdir -p android/app/src/main/assets
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          base64 -d android/icon-assets/ic_launcher.jpg.b64 > android/app/src/main/res/drawable-nodpi/ic_launcher.jpg
           cp index.html android/app/src/main/assets/index.html
           cp 3d-city-downtown-9-high.glb android/app/src/main/assets/3d-city-downtown-9-high.glb
           npm install --prefix /tmp/amir-three three@0.160.0 esbuild@0.24.0
