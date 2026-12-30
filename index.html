@@ -131,8 +131,9 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
  const entry={url:String(url),promise:task};
  amirAssetTasks.push(entry);
  let settled=false;
+ const assetTimeout=setTimeout(()=>finish(false,new Error('Timeout: '+String(url))),90000);
  const finish=(ok,value)=>{
-  if(settled)return;settled=true;
+  if(settled)return;settled=true;clearTimeout(assetTimeout);
   if(ok){amirAssetsCompleted++;const total=Math.max(1,amirAssetTasks.length);const pct=Math.min(95,15+80*amirAssetsCompleted/total);const fill=document.querySelector('#loading-fill'),label=document.querySelector('#loading-percent');if(fill)fill.style.width=pct+'%';if(label)label.textContent=Math.floor(pct).toLocaleString('fa-IR')+'٪';resolveTask(value);}
   else rejectTask(value instanceof Error?value:new Error(String(value||'GLB load failed')));
  };
@@ -1002,11 +1003,14 @@ document.querySelector('#loading-copy').textContent='در حال بارگذار�
 const assetResults=await Promise.allSettled(amirAssetTasks.map(item=>item.promise));
 const failedAssets=assetResults.map((result,index)=>result.status==='rejected'?amirAssetTasks[index].url:null).filter(Boolean);
 if(failedAssets.length){
- const message='بارگذاری '+failedAssets.length+' فایل سه‌بعدی ناموفق بود. اتصال را بررسی و صفحه را دوباره بارگذاری کن.';
+ const names=failedAssets.map(url=>url.includes('3d-city')?'نقشه شهر':url.includes('mint.gg')?'ماشین بنفش':url.includes('gt-race')?'ماشین GT':url.includes('1990s-tuner')?'ماشین آبی':'پژو ۲۰۶');
+ const message='بارگذاری بعضی فایل‌ها ناموفق بود: '+names.join('، ')+'. ماشین‌های آماده در گاراژ قابل استفاده‌اند.';
  document.querySelector('#loading-copy').textContent=message;
- document.querySelector('#loading-percent').textContent='خطا';
+ document.querySelector('#loading-percent').textContent='بارگذاری ناقص';
  document.querySelector('#startscreen').classList.add('error');
- console.error('AMIR asset loading failed',failedAssets,assetResults);
+ console.error('AMIR asset loading failed or timed out',failedAssets,assetResults);
+ const garageActivated=window.__amirActivateGame();
+ if(garageActivated)document.querySelector('#loading-copy').textContent=message;
 }else{
  if(loadingFill)loadingFill.style.width='100%';
  if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
