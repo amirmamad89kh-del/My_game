@@ -226,6 +226,8 @@ const asphalt=new THREE.MeshStandardMaterial({color:0x62676b,map:noiseTexture(25
 const sidewalkMat=mat(0x999b96),lineMat=mat(0xe9e1c9,.8),grassMat=mat(0x58724e);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),grassMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
 const city=new THREE.Group();scene.add(city);city.visible=false;
+// Static city collision bounds used by every selectable vehicle.
+const cityColliders=[];
 const garageGroup=new THREE.Group();scene.add(garageGroup);
 const garageFloor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x252a30,roughness:.72,metalness:.18}));garageFloor.rotation.x=-Math.PI/2;garageFloor.position.y=-.12;garageGroup.add(garageFloor);
 const garageWallMat=new THREE.MeshStandardMaterial({color:0x171c23,roughness:.88});function garageWall(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),garageWallMat);m.position.set(x,y,z);garageGroup.add(m)}garageWall(90,16,1,0,8,-17);garageWall(1,16,36,-22,8,0);garageWall(1,16,36,22,8,0);
@@ -274,6 +276,21 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
    obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;
   }
  });
+ // Build conservative static collision bounds for buildings, walls and raised city objects.
+ cityColliders.length=0;
+ cityMap.updateMatrixWorld(true);
+ cityMap.traverse(obj=>{
+  if(!obj.isMesh||!obj.geometry)return;
+  const name=(obj.name||'').toLowerCase();
+  if(/road|street|asphalt|pavement|sidewalk|driveway|terrain|ground|grass|lane|marking|line/i.test(name))return;
+  const b=new THREE.Box3().setFromObject(obj);
+  if(!Number.isFinite(b.min.x)||!Number.isFinite(b.max.z))return;
+  const s=b.getSize(new THREE.Vector3());
+  // Ignore tiny trim and map-wide merged floor meshes; retain building-sized obstacles.
+  if(s.y<1.15||s.x<.35||s.z<.35||s.x>95||s.z>95)return;
+  cityColliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y});
+ });
+ console.info('City collision bounds ready',cityColliders.length);
  city.add(cityMap);
  cityMapReady=true;
  console.info('Downtown map loaded',{dimensions:dims.toArray(),scale:mapScale});
@@ -1046,6 +1063,9 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
   // Keep the 206's cockpit steering wheel synchronized with the front tire angle.
   const peugeot206SteeringAngle=steeringVisual*.62/(1+speed/115);
   steeringAssembly.rotation.z=selectedCar==='peugeot206'?-peugeot206SteeringAngle:-steeringVisual*.72;
+  // Shared speed-sensitive steering for every car: steering authority fades as speed rises.
+  const universalSteerScale=1/(1+speed/105);
+  const universalSteerAngle=steeringVisual*.62*universalSteerScale;
   if(speed>1){
    if(selectedCar==='peugeot206'){
     // Peugeot 206 yaw follows the exact same front-wheel steering angle (bicycle model).
@@ -1057,11 +1077,30 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
     const speedMps=(speed/3.6)*2.15*(1+upgrades.tires*.015);
     const yawRate=(speedMps/Math.max(1.6,peugeot206Wheelbase))*Math.tan(frontWheelAngle)*(drifting?1.2:1);
     heading+=direction*yawRate*dt;
-   }else heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
+   }else heading+=Math.tan(universalSteerAngle)/2.65*(speed/3.6)*2.15*direction*dt*(drifting?1.12:1);
   }
   const distance=direction*speed/3.6*dt*2.15*(1+upgrades.tires*.015);
-  car.position.x+=Math.sin(heading)*distance;car.position.z+=Math.cos(heading)*distance;
+  const nextX=car.position.x+Math.sin(heading)*distance;
+  const nextZ=car.position.z+Math.cos(heading)*distance;
+  // Stop at static city geometry instead of driving through houses or solid objects.
+  // Use a conservative vehicle footprint that works for every selected car.
+  const halfWidth=1.28,halfLength=2.45,clearance=.12;
+  let blocked=false;
+  for(const obstacle of cityColliders){
+   if(car.position.y+1.65<obstacle.minY||car.position.y+.18>obstacle.maxY)continue;
+   if(nextX+halfWidth>obstacle.minX-clearance&&nextX-halfWidth<obstacle.maxX+clearance&&
+      nextZ+halfLength>obstacle.minZ-clearance&&nextZ-halfLength<obstacle.maxZ+clearance){blocked=true;break;}
+  }
+  if(blocked){
+   speed=0;gas=false;
+  }else{
+   car.position.x=nextX;car.position.z=nextZ;
+  }
   car.rotation.y=heading;car.rotation.z=0; // Steering must turn the front wheels, never roll/tilt the whole car.
+  // Soft shared suspension response: damped body travel reacts to speed and steering.
+  const suspensionTarget=(speed>12?Math.sin(performance.now()*.012+car.position.z*.09)*Math.min(.045,speed*.00016):0);
+  car.userData.suspensionY=THREE.MathUtils.damp(car.userData.suspensionY||0,suspensionTarget,8,dt);
+  car.position.y=car.userData.suspensionY;
   if(selectedCar==='peugeot206'&&peugeot206Wheels.length){
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
    for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
