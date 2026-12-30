@@ -50,7 +50,7 @@ jobs:
           s = s.replace("</head>", '<script src="./three-bundle.js"></script>\n</head>')
           start = s.index("let THREE;")
           end = s.index("// Track every GLB request", start)
-          bundled = "const runtime = window.__AMIR_THREE__;\nif (!runtime || !runtime.THREE || !runtime.GLTFLoader) { const message = 'خطا: موتور سه‌بعدی داخل APK بارگذاری نشد (three-bundle.js).'; const status = document.querySelector('#loading-status'); const percent = document.querySelector('#loading-percent'); if (status) status.textContent = message; if (percent) percent.textContent = 'خطای موتور'; throw new Error(message); }\nconst THREE = runtime.THREE;\nconst GLTFLoader = runtime.GLTFLoader;\n"
+          bundled = "const runtime = window.__AMIR_THREE__;\nif (!runtime || !runtime.THREE || !runtime.GLTFLoader) { const message = 'خطا: موتور سه‌بعدی داخل APK بارگذاری نشد (three-bundle.js).'; const status = document.querySelector('#loading-status'); const percent = document.querySelector('#loading-percent'); if (status) status.textContent = message; if (percent) percent.textContent = 'خطای موتور'; throw new Error(message); }\nconst THREE = runtime.THREE;\nconst GLTFLoader = runtime.GLTFLoader;\nconst loadingStatus = document.querySelector('#loading-status');\nfunction setLoadingStatus(message) { if (loadingStatus) loadingStatus.textContent = message; }\n"
           p.write_text(s[:start] + bundled + s[end:])
           p.write_text(s[:start] + bundled + s[end:])
           PY
