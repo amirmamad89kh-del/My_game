@@ -213,7 +213,7 @@ new GLTFLoader().load(cityMapUrl,gltf=>{
  cityMap.updateMatrixWorld(true);
  let roadSurfaceY=null;
  cityMap.traverse(obj=>{
-  if(obj.isMesh&&/^(Road|Roads|Asphalt)$/i.test(obj.name)){
+  if(obj.isMesh&&/(road|street|asphalt|pavement|sidewalk|driveway)/i.test(obj.name)){
    const roadBounds=new THREE.Box3().setFromObject(obj);
    if(Number.isFinite(roadBounds.min.y))roadSurfaceY=roadSurfaceY===null?roadBounds.min.y:Math.min(roadSurfaceY,roadBounds.min.y);
   }
