@@ -23,6 +23,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate game scripts and local 3D assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script(?![^>]*type="importmap")[^>]*>([\\s\\S]*?)</script>', html, re.I)
+          if len(scripts) < 2:
+              raise SystemExit("Expected the boot script and the game module")
+          Path("/tmp/amir-boot.js").write_text(scripts[0], encoding="utf-8")
+          Path("/tmp/amir-game.mjs").write_text(scripts[1], encoding="utf-8")
+          ids = re.findall(r'\\bid=["\\']([^"\\']+)["\\']', html)
+          duplicates = sorted({item for item in ids if ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
+          for asset in ("3d-city-downtown-9-high.glb", "peugeot-206(1).glb"):
+              if not Path(asset).is_file():
+                  raise SystemExit("Missing local asset: " + asset)
+          print("HTML ids and local 3D assets validated")
+          PY
+          node --check /tmp/amir-boot.js
+          node --check /tmp/amir-game.mjs
       - name: Configure and enable Pages
         uses: actions/configure-pages@v5
         with:
