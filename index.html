@@ -1043,14 +1043,18 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
   const direction=gearMode==='R'?-1:1;
   const steerInput=steer||(left?-1:right?1:0);
   steeringVisual=THREE.MathUtils.damp(steeringVisual,steerInput,7.5,dt);
-  steeringAssembly.rotation.z=-steeringVisual*.72;
+  // Keep the 206's cockpit steering wheel synchronized with the front tire angle.
+  const peugeot206SteeringAngle=steeringVisual*.62/(1+speed/115);
+  steeringAssembly.rotation.z=selectedCar==='peugeot206'?-peugeot206SteeringAngle:-steeringVisual*.72;
   if(speed>1){
    if(selectedCar==='peugeot206'){
     // Peugeot 206 yaw follows the exact same front-wheel steering angle (bicycle model).
     // Reduce 206 steering authority progressively as speed rises for better high-speed stability.
     const highSpeedSteerScale=1/(1+speed/115);
-    const frontWheelAngle=steeringVisual*.62*highSpeedSteerScale;
-    const speedMps=speed/3.6;
+    const frontWheelAngle=peugeot206SteeringAngle;
+    // Match the world-distance scale used below so the rear axle follows
+    // the same rolling path instead of appearing to slide sideways.
+    const speedMps=(speed/3.6)*2.15*(1+upgrades.tires*.015);
     const yawRate=(speedMps/Math.max(1.6,peugeot206Wheelbase))*Math.tan(frontWheelAngle)*(drifting?1.2:1);
     heading+=direction*yawRate*dt;
    }else heading+=steerInput*direction*(drifting?1.55:1.05)*dt*(.35+speed/70);
@@ -1062,8 +1066,10 @@ function animate(){animationFrameId=requestAnimationFrame(animate);if(document.h
    const wheelSpin=direction*(speed/3.6)*dt*2.9;
    for(const wheel of peugeot206Wheels)wheel.rotateX(wheelSpin);
     // Front wheels steer around their vertical axis; rear wheels only roll.
-    const steeringAngle=steeringVisual*.62/(1+speed/115);
+    const steeringAngle=peugeot206SteeringAngle;
     for(const wheel of peugeot206FrontWheels){wheel.rotation.set(0,steeringAngle,0);wheel.updateMatrix();}
+    // Rear axle stays straight; only its tires roll with vehicle travel.
+    for(const wheel of peugeot206RearWheels){wheel.rotation.set(0,0,0);wheel.updateMatrix();}
   }
   // Keep the shadow camera centered on the moving car.
   
