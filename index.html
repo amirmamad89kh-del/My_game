@@ -40,6 +40,7 @@ button{color:white;border:1px solid #ffffff55;background:#101a29b8;backdrop-filt
 .loading-track{height:11px;border-radius:20px;background:#071321d9;border:1px solid #b8eaff88;overflow:hidden;margin:0 auto 10px;width:min(86%,500px);box-shadow:0 4px 24px #0009}
 .loading-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#008cff,#25caff,#b5f2ff);box-shadow:0 0 16px #00bfff;transition:width 1.15s cubic-bezier(.22,.75,.22,1)}
 #loading-percent{display:block;text-align:center;color:#fff;font:900 15px Tahoma,Arial,sans-serif;text-shadow:0 2px 8px #000;direction:ltr}
+#loading-status{display:block;width:min(92%,520px);min-height:22px;margin:0 auto 8px;text-align:center;color:#e8f6ff;font:700 12px/1.8 Tahoma,Arial,sans-serif;text-shadow:0 2px 8px #000;overflow-wrap:anywhere}
 
 #start{display:none}
 #mainmenu{display:none;position:fixed;inset:0;z-index:60;pointer-events:none;color:#fff}
@@ -83,7 +84,7 @@ button:active{filter:brightness(1.35)}
  </div>
  <button id="drift">دریفت</button><button id="nitro" class="nitro-btn" aria-label="نیترو">N₂O</button>
 </div>
-<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE 3D</span></h1><div class="loading-car" role="img" aria-label="نمای گرافیکی ماشین درگ بنفش آلبالویی"><div class="loading-art"><div class="roof"></div><div class="glass"></div><div class="body"></div><div class="wheel one"></div><div class="wheel two"></div><div class="lamp"></div></div></div><div class="loading-copy" id="loading-copy">در حال بارگذاری ماشین درگ بنفش…</div><div class="loading-track"><span id="loading-fill"></span></div><div id="loading-percent">۰٪</div></div></div>
+<div id="startscreen"><div class="startcard"><h1>AMIR <span>DRIVE 3D</span></h1><div class="loading-car" role="img" aria-label="نمای گرافیکی ماشین درگ بنفش آلبالویی"><div class="loading-art"><div class="roof"></div><div class="glass"></div><div class="body"></div><div class="wheel one"></div><div class="wheel two"></div><div class="lamp"></div></div></div><div class="loading-copy" id="loading-copy">در حال بارگذاری ماشین درگ بنفش…</div><div id="loading-status" role="status" aria-live="polite">در حال آماده‌سازی موتور بازی…</div><div class="loading-track"><span id="loading-fill"></span></div><div id="loading-percent">۰٪</div></div></div>
 <div id="mainmenu"><div class="menu-shade"></div><div class="menu-brand">AMIR <span>DRIVE 3D</span></div><div class="menu-subtitle">CITY • DRIVE • CUSTOMIZE</div><div class="menu-actions"><button class="menu-action primary" id="enter-city">ورود به شهر <span>▶</span></button><button class="menu-action" id="upgrade-car">تقویت ماشین <span>UPGRADE</span></button><button class="menu-action" id="choose-car">انتخاب ماشین <span>GARAGE</span></button></div><div id="car-picker"><div class="picker-head"><span>انتخاب ماشین</span><button class="picker-close" id="close-picker">بستن</button></div><div class="car-list"><button class="car-choice active" id="purple-car"><strong>ماشین بنفش درگ</strong><small>ماشین فعلی</small></button><button class="car-choice" id="camaro-car"><strong>GT Race Car</strong><small>مدل سه‌بعدی جدید</small></button><button class="car-choice" id="blue-custom-car"><strong>Blue Custom</strong><small>مدل سه‌بعدی جدید</small></button><button class="car-choice" id="peugeot-206-car"><strong>Peugeot 206</strong><small>مدل سه‌بعدی ۲۰۶</small></button></div></div><div id="upgrade-panel"><div class="upgrade-card"><div class="upgrade-head"><h2>تقویت ماشین</h2><button class="upgrade-close" id="close-upgrades">بستن</button></div><div class="upgrade-row"><label for="up-speed">سرعت نهایی</label><output id="out-speed">۰ / ۵</output><input id="up-speed" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-body">تقویت بدنه</label><output id="out-body">۰ / ۵</output><input id="up-body" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-gear">گیربکس</label><output id="out-gear">۰ / ۵</output><input id="up-gear" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-accel">شتاب</label><output id="out-accel">۰ / ۵</output><input id="up-accel" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-tires">لاستیک</label><output id="out-tires">۰ / ۵</output><input id="up-tires" type="range" min="0" max="5" value="0"></div><div class="upgrade-row"><label for="up-nitro">فعال‌سازی نیترو</label><output id="out-nitro">خاموش</output><input id="up-nitro" type="range" min="0" max="1" value="1" step="1"></div><div class="upgrade-hint">سطح تقویت‌ها را تنظیم کن. با فعال‌کردن نیترو، دکمهٔ آن در بازی ظاهر می‌شود.</div></div></div><div class="menu-footer">YOUR CITY. YOUR RIDE.</div></div><div id="rotate">برای تجربه بهتر، گوشی را افقی بچرخان.</div>
 <script type="module">
 const amirBoot={lastError:'',activated:false};
@@ -123,6 +124,19 @@ catch(loaderFallbackError){const card=document.querySelector('.startcard');if(ca
 // Track every GLB request so the loading screen cannot finish before all assets are ready.
 const amirAssetTasks=[];
 let amirAssetsCompleted=0;
+const loadingStatus=document.querySelector('#loading-status');
+function assetLabel(url){
+ const value=String(url);
+ if(value.includes('3d-city'))return 'نقشه شهر';
+ if(value.includes('mint.gg'))return 'ماشین بنفش درگ';
+ if(value.includes('gt-race'))return 'ماشین GT Race';
+ if(value.includes('1990s-tuner'))return 'ماشین Blue Custom';
+ if(value.includes('peugeot-206'))return 'پژو ۲۰۶';
+ return 'فایل سه‌بعدی';
+}
+function setLoadingStatus(message){
+ if(loadingStatus)loadingStatus.textContent=message;
+}
 const amirOriginalGLTFLoad=GLTFLoader.prototype.load;
 GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
  let resolveTask,rejectTask;
@@ -130,23 +144,46 @@ GLTFLoader.prototype.load=function(url,onLoad,onProgress,onError){
  task.catch(()=>{});
  const entry={url:String(url),promise:task};
  amirAssetTasks.push(entry);
+ const label=assetLabel(url);
+ setLoadingStatus('در حال دریافت '+label+'…');
  let settled=false;
  const assetTimeout=setTimeout(()=>finish(false,new Error('Timeout: '+String(url))),90000);
  const finish=(ok,value)=>{
   if(settled)return;settled=true;clearTimeout(assetTimeout);
-  if(ok){amirAssetsCompleted++;const total=Math.max(1,amirAssetTasks.length);const pct=Math.min(95,15+80*amirAssetsCompleted/total);const fill=document.querySelector('#loading-fill'),label=document.querySelector('#loading-percent');if(fill)fill.style.width=pct+'%';if(label)label.textContent=Math.floor(pct).toLocaleString('fa-IR')+'٪';resolveTask(value);}
-  else rejectTask(value instanceof Error?value:new Error(String(value||'GLB load failed')));
+  if(ok){
+   amirAssetsCompleted++;
+   const total=Math.max(1,amirAssetTasks.length);
+   const pct=Math.min(95,15+80*amirAssetsCompleted/total);
+   const fill=document.querySelector('#loading-fill'),percent=document.querySelector('#loading-percent');
+   if(fill)fill.style.width=pct+'%';
+   if(percent)percent.textContent=Math.floor(pct).toLocaleString('fa-IR')+'٪';
+   setLoadingStatus('بارگذاری '+label+' انجام شد؛ '+amirAssetsCompleted+' از '+total+' فایل آماده است.');
+   resolveTask(value);
+  }else{
+   setLoadingStatus('بارگذاری '+label+' ناموفق بود؛ در حال بررسی خطا…');
+   rejectTask(value instanceof Error?value:new Error(String(value||'GLB load failed')));
+  }
  };
  try{
   return amirOriginalGLTFLoad.call(this,url,gltf=>{
-   try{if(onLoad)onLoad(gltf);finish(true,gltf);}
-   catch(error){finish(false,error);console.error('GLB processing failed',url,error);}
-  },event=>{if(onProgress)onProgress(event);},error=>{
+   try{
+    setLoadingStatus('در حال پردازش مدل '+label+'…');
+    if(onLoad)onLoad(gltf);
+    finish(true,gltf);
+   }catch(error){finish(false,error);console.error('GLB processing failed',url,error);}
+  },event=>{
+   if(event&&event.lengthComputable&&event.total>0){
+    const percent=Math.max(0,Math.min(100,Math.round(event.loaded/event.total*100)));
+    setLoadingStatus('در حال دریافت '+label+'؛ '+percent.toLocaleString('fa-IR')+'٪');
+   }else setLoadingStatus('در حال دریافت '+label+'…');
+   if(onProgress)onProgress(event);
+  },error=>{
    finish(false,error);if(onError)onError(error);
   });
  }catch(error){finish(false,error);throw error;}
 };
 document.querySelector('#loading-copy').textContent='در حال آماده‌سازی موتور بازی…';
+setLoadingStatus('در حال راه‌اندازی موتور سه‌بعدی…');
 document.querySelector('#loading-fill').style.width='5%';
 document.querySelector('#loading-percent').textContent='۵٪';
 const root=document.querySelector('#game'),scene=new THREE.Scene();
@@ -557,6 +594,7 @@ const loadingFill=document.querySelector('#loading-fill'),loadingPercent=documen
 if(loadingFill)loadingFill.style.width='15%';
 if(loadingPercent)loadingPercent.textContent='۱۵٪';
 document.querySelector('#loading-copy').textContent='در حال آماده‌سازی گاراژ، شهر و کنترل‌ها…';
+setLoadingStatus('مدل‌ها دریافت شده‌اند؛ در حال آماده‌سازی گاراژ و کنترل‌ها…');
 // Preserve the original procedural blue coupe as a separate selectable car.
 // Load the GT race car as its own selectable model.
 const gtrModelUrl='https://raw.githubusercontent.com/amirmamad89kh-del/My_game/main/gt-race-car.glb';
@@ -1037,11 +1075,13 @@ selectCar(selectedCar||'purple');
 car.updateMatrixWorld(true);
 // Wait until the city and every selectable vehicle has finished loading and processing.
 document.querySelector('#loading-copy').textContent='در حال بارگذاری همه ماشین‌ها و نقشه…';
+setLoadingStatus('در حال بررسی نهایی نقشه و چهار ماشین…');
 const assetResults=await Promise.allSettled(amirAssetTasks.map(item=>item.promise));
 const failedAssets=assetResults.map((result,index)=>result.status==='rejected'?amirAssetTasks[index].url:null).filter(Boolean);
 if(failedAssets.length){
  const names=failedAssets.map(url=>url.includes('3d-city')?'نقشه شهر':url.includes('mint.gg')?'ماشین بنفش':url.includes('gt-race')?'ماشین GT':url.includes('1990s-tuner')?'ماشین آبی':'پژو ۲۰۶');
  const message='بارگذاری بعضی فایل‌ها ناموفق بود: '+names.join('، ')+'. ماشین‌های آماده در گاراژ قابل استفاده‌اند.';
+ setLoadingStatus(message);
  document.querySelector('#loading-copy').textContent=message;
  document.querySelector('#loading-percent').textContent='بارگذاری ناقص';
  document.querySelector('#startscreen').classList.add('error');
@@ -1052,6 +1092,7 @@ if(failedAssets.length){
  if(loadingFill)loadingFill.style.width='100%';
  if(loadingPercent)loadingPercent.textContent='۱۰۰٪';
  document.querySelector('#loading-copy').textContent='تمام ماشین‌ها و نقشه آماده‌اند';
+ setLoadingStatus('بارگذاری کامل شد؛ در حال ورود به گاراژ…');
  const garageActivated=window.__amirActivateGame();
  if(garageActivated)document.querySelector('#loading-copy').textContent='بازی آماده است';
  else document.querySelector('#loading-copy').textContent='خطا در ورود به گاراژ؛ پیام خطا را بررسی کن.';
