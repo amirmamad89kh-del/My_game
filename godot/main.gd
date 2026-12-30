@@ -1,297 +1,364 @@
 extends Node3D
 
-# Amir Drive: lightweight 3D free-driving prototype for Android.
-# Procedural geometry keeps the project self-contained and avoids paid assets.
+# AMIR DRIVE 3D — Godot 4.3 standalone Android build.
+# The real city and Peugeot 206 GLB files are bundled in res://assets/.
+
+const CITY_PATH := "res://assets/3d-city-downtown-9-high.glb"
+const CAR_PATH := "res://assets/peugeot-206(1).glb"
+const MAX_SPEED_KMH := 250.0
+const ACCELERATION := 23.0
+const BRAKE_POWER := 48.0
+const ROLLING_DRAG := 5.5
+const MAX_STEER := 0.58
 
 var car: CharacterBody3D
+var car_visual: Node3D
 var camera: Camera3D
-var speed := 0.0
+var speed_kmh := 0.0
 var steering := 0.0
-var throttle := 0.0
-var braking := false
-var handbrake := false
-var drift := 0.0
-var touch_left := false
-var touch_right := false
-var touch_gas := false
-var touch_brake := false
-var touch_handbrake := false
+var throttle_pressed := false
+var brake_pressed := false
+var left_pressed := false
+var right_pressed := false
+var camera_mode := 0
+var gear := 1
 var speed_label: Label
-var sun: DirectionalLight3D
-var clock := 0.0
-
-const MAX_SPEED := 32.0
-const ACCEL := 17.0
-const BRAKE := 28.0
-const DRAG := 4.5
-const STEER := 1.55
+var gear_label: Label
+var notice_label: Label
+var city_root: Node3D
+var wheel_nodes: Array[Node3D] = []
 
 func _ready() -> void:
-    _setup_world()
-    _build_city()
+    _setup_environment()
+    _load_city()
+    _build_road_and_collision()
     _build_car()
     _setup_camera()
     _setup_ui()
-
-func _process(delta: float) -> void:
-    clock += delta * 0.018
-    if is_instance_valid(sun):
-        var phase := (sin(clock) + 1.0) * 0.5
-        sun.rotation_degrees.x = -20.0 - phase * 48.0
-        sun.light_energy = 0.55 + phase * 1.0
-    if speed_label:
-        speed_label.text = "سرعت  %d km/h" % int(abs(speed) * 3.6)
+    get_viewport().size_changed.connect(_on_viewport_resized)
 
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(car):
         return
 
-    var gas_input := 1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0
-    var brake_input := 1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0
-    var left_input := 1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0
-    var right_input := 1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0
-    if touch_gas:
-        gas_input = 1.0
-    if touch_brake:
-        brake_input = 1.0
-    if touch_left:
-        left_input = 1.0
-    if touch_right:
-        right_input = 1.0
+    var steer_input := float(right_pressed) - float(left_pressed)
+    steering = move_toward(steering, steer_input, delta * 2.8)
+    var speed_ratio := clampf(absf(speed_kmh) / MAX_SPEED_KMH, 0.0, 1.0)
 
-    var steer_input := right_input - left_input
-    var handbrake_now := Input.is_key_pressed(KEY_SPACE) or touch_handbrake
-
-    if gas_input > 0.0:
-        speed = move_toward(speed, MAX_SPEED, ACCEL * gas_input * delta)
+    if throttle_pressed:
+        speed_kmh = move_toward(speed_kmh, MAX_SPEED_KMH, ACCELERATION * delta)
     else:
-        speed = move_toward(speed, 0.0, DRAG * delta)
-    if brake_input > 0.0:
-        speed = move_toward(speed, 0.0, BRAKE * brake_input * delta)
+        speed_kmh = move_toward(speed_kmh, 0.0, ROLLING_DRAG * delta)
+    if brake_pressed:
+        speed_kmh = move_toward(speed_kmh, 0.0, BRAKE_POWER * delta)
 
-    var speed_ratio := clamp(abs(speed) / MAX_SPEED, 0.0, 1.0)
-    drift = move_toward(drift, 1.0 if handbrake_now else 0.0, delta * 2.5)
-    var steer_power := STEER * (0.25 + speed_ratio * 0.75) * (1.0 + drift * 0.35)
-    car.rotate_y(-steer_input * steer_power * delta)
-
+    var steer_amount := steering * MAX_STEER * (0.35 + speed_ratio * 0.65)
+    car.rotate_y(-steer_amount * delta)
     var forward := -car.global_transform.basis.z
-    var sideways := car.global_transform.basis.x
-    var lateral := sideways * steer_input * drift * speed_ratio * 2.6
-    var desired := forward * speed + lateral
-    car.velocity.x = desired.x
-    car.velocity.z = desired.z
-    car.velocity.y -= 24.0 * delta
+    car.velocity.x = forward.x * speed_kmh / 3.6
+    car.velocity.z = forward.z * speed_kmh / 3.6
+    car.velocity.y -= 22.0 * delta
     car.move_and_slide()
 
-    if car.global_position.y < -5.0:
-        car.global_position = Vector3(0, 0.8, 12)
+    if car.global_position.y < -4.0:
+        car.global_position = Vector3(0, 1, 12)
         car.velocity = Vector3.ZERO
-        speed = 0.0
+        speed_kmh = 0.0
 
-    _follow_camera(delta)
+    _update_camera(delta)
+    _update_hud()
 
-func _material(color: Color, roughness := 0.85, metallic := 0.0) -> StandardMaterial3D:
-    var m := StandardMaterial3D.new()
-    m.albedo_color = color
-    m.roughness = roughness
-    m.metallic = metallic
-    return m
-
-func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, collision := false) -> MeshInstance3D:
-    var instance := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = size
-    instance.mesh = mesh
-    instance.position = pos
-    instance.material_override = mat
-    parent.add_child(instance)
-    if collision:
-        var body := StaticBody3D.new()
-        body.position = pos
-        var shape_node := CollisionShape3D.new()
-        var shape := BoxShape3D.new()
-        shape.size = size
-        shape_node.shape = shape
-        body.add_child(shape_node)
-        parent.add_child(body)
-    return instance
-
-func _setup_world() -> void:
+func _setup_environment() -> void:
     var world := WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
-    env.sky = Sky.new()
-    env.sky.sky_material = ProceduralSkyMaterial.new()
+    var sky := Sky.new()
+    sky.sky_material = ProceduralSkyMaterial.new()
+    env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.62, 0.69, 0.78)
-    env.ambient_light_energy = 0.7
+    env.ambient_light_color = Color(0.62, 0.70, 0.80)
+    env.ambient_light_energy = 0.72
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     world.environment = env
     add_child(world)
 
-    sun = DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-42, -25, 0)
-    sun.light_energy = 1.2
-    sun.shadow_enabled = false
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-42, -28, 0)
+    sun.light_energy = 1.25
+    sun.shadow_enabled = true
     add_child(sun)
 
-func _build_city() -> void:
-    var grass := _material(Color(0.18, 0.29, 0.19))
-    var asphalt := _material(Color(0.10, 0.11, 0.13))
-    var concrete := _material(Color(0.43, 0.43, 0.40))
-    var line := _material(Color(0.92, 0.82, 0.48))
-    _add_box(self, Vector3(260, 1, 260), Vector3(0, -0.65, 0), grass, true)
-    _add_box(self, Vector3(18, 0.12, 220), Vector3(0, -0.05, 0), asphalt)
-    _add_box(self, Vector3(2.0, 0.18, 220), Vector3(-10, 0, 0), concrete)
-    _add_box(self, Vector3(2.0, 0.18, 220), Vector3(10, 0, 0), concrete)
-    for z in range(-105, 110, 12):
-        _add_box(self, Vector3(0.22, 0.04, 5.2), Vector3(0, 0.04, float(z)), line)
+func _load_city() -> void:
+    if not ResourceLoader.exists(CITY_PATH):
+        _show_notice("فایل نقشه شهر پیدا نشد")
+        return
+    var packed := load(CITY_PATH) as PackedScene
+    if packed == null:
+        _show_notice("نقشه شهر قابل خواندن نیست")
+        return
+    city_root = packed.instantiate() as Node3D
+    if city_root == null:
+        _show_notice("ساختار نقشه نامعتبر است")
+        return
+    city_root.name = "BundledDowntownCity"
+    add_child(city_root)
+    # Imported GLB remains at authored scale to preserve the original map.
+    city_root.position = Vector3.ZERO
 
-    var palette: Array[Color] = [
-        Color(0.55, 0.48, 0.39), Color(0.43, 0.49, 0.53),
-        Color(0.63, 0.57, 0.46), Color(0.36, 0.40, 0.43)
-    ]
-    var glass := _material(Color(0.10, 0.19, 0.25), 0.35, 0.1)
-    for side in [-1, 1]:
-        for i in range(12):
-            var width := 7.0 + float(i % 3)
-            var depth := 9.0 + float(i % 4)
-            var height := 9.0 + float((i * 7) % 17)
-            var z := -88.0 + float(i) * 15.0
-            var x := float(side) * (18.0 + width * 0.5)
-            var building := Node3D.new()
-            building.position = Vector3(x, height * 0.5, z)
-            add_child(building)
-            _add_box(building, Vector3(width, height, depth), Vector3.ZERO, _material(palette[i % palette.size()]), true)
-            for floor_index in range(1, int(height / 3.0)):
-                _add_box(building, Vector3(0.08, 1.0, depth * 0.6),
-                    Vector3(-float(side) * (width * 0.5 + 0.05), -height * 0.5 + float(floor_index) * 3.0, 0), glass)
+func _build_road_and_collision() -> void:
+    var ground := StaticBody3D.new()
+    ground.name = "GroundCollision"
+    var ground_shape := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(420, 1, 420)
+    ground_shape.shape = box
+    ground_shape.position.y = -0.55
+    ground.add_child(ground_shape)
+    add_child(ground)
 
-    # Mountain ridge in the far distance.
-    var mountain_mat := _material(Color(0.25, 0.32, 0.31))
-    for i in range(16):
-        var mountain := MeshInstance3D.new()
-        var prism := PrismMesh.new()
-        prism.size = Vector3(20, 20 + float(i % 4) * 4, 24)
-        mountain.mesh = prism
-        mountain.material_override = mountain_mat
-        mountain.position = Vector3(-115 + i * 15, 5, -120)
-        add_child(mountain)
+    var ground_mesh := MeshInstance3D.new()
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(420, 420)
+    ground_mesh.mesh = plane
+    var grass := StandardMaterial3D.new()
+    grass.albedo_color = Color(0.19, 0.29, 0.18)
+    grass.roughness = 1.0
+    ground_mesh.material_override = grass
+    ground_mesh.position.y = -0.58
+    add_child(ground_mesh)
+
+    # A compact collision corridor and boundary blocks keep the car on the playable area.
+    _add_wall(Vector3(-16, 2, 0), Vector3(1, 4, 220))
+    _add_wall(Vector3(16, 2, 0), Vector3(1, 4, 220))
+    _add_wall(Vector3(0, 2, -110), Vector3(32, 4, 1))
+    _add_wall(Vector3(0, 2, 110), Vector3(32, 4, 1))
+
+func _add_wall(pos: Vector3, size: Vector3) -> void:
+    var body := StaticBody3D.new()
+    body.position = pos
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
 
 func _build_car() -> void:
     car = CharacterBody3D.new()
-    car.name = "CherryHatchback"
-    car.position = Vector3(0, 0.8, 12)
+    car.name = "Peugeot206Player"
+    car.position = Vector3(0, 1.0, 12)
+    car.floor_snap_length = 0.35
     add_child(car)
 
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(1.8, 0.8, 3.7)
+    shape.size = Vector3(1.85, 1.0, 4.0)
     collision.shape = shape
-    collision.position.y = 0.1
+    collision.position.y = 0.25
     car.add_child(collision)
 
-    var cherry := _material(Color(0.48, 0.025, 0.075), 0.3, 0.45)
-    var black := _material(Color(0.025, 0.03, 0.04), 0.28, 0.4)
-    var glass := _material(Color(0.045, 0.11, 0.15), 0.2, 0.2)
-    var tire := _material(Color(0.018, 0.02, 0.023))
-    var rim := _material(Color(0.55, 0.58, 0.61), 0.25, 0.8)
+    if ResourceLoader.exists(CAR_PATH):
+        var packed := load(CAR_PATH) as PackedScene
+        if packed != null:
+            car_visual = packed.instantiate() as Node3D
+    if car_visual == null:
+        car_visual = _make_fallback_car()
+        _show_notice("مدل ۲۰۶ بارگذاری نشد؛ مدل جایگزین فعال شد")
+    else:
+        car_visual.name = "Peugeot206GLB"
+        car_visual.scale = _fit_car_model(car_visual)
+    car_visual.position.y = -0.35
+    car.add_child(car_visual)
 
-    _add_box(car, Vector3(1.85, 0.48, 3.8), Vector3(0, 0.05, 0), cherry)
-    _add_box(car, Vector3(1.72, 0.08, 1.05), Vector3(0, 0.31, -1.32), black)
-    _add_box(car, Vector3(1.42, 0.55, 1.65), Vector3(0, 0.52, 0.1), glass)
-    _add_box(car, Vector3(1.78, 0.12, 0.16), Vector3(0, 0.30, -1.88), black)
-    _add_box(car, Vector3(1.78, 0.12, 0.16), Vector3(0, 0.30, 1.88), black)
+func _fit_car_model(root: Node3D) -> Vector3:
+    var meshes := root.find_children("*", "MeshInstance3D", true, false)
+    var bounds := AABB()
+    var has_bounds := false
+    for item in meshes:
+        var mesh_instance := item as MeshInstance3D
+        if mesh_instance == null or mesh_instance.mesh == null:
+            continue
+        var local_box := mesh_instance.transform * mesh_instance.get_aabb()
+        if not has_bounds:
+            bounds = local_box
+            has_bounds = true
+        else:
+            bounds = bounds.merge(local_box)
+    if not has_bounds:
+        return Vector3.ONE
+    var longest := maxf(bounds.size.x, bounds.size.z)
+    if longest <= 0.001:
+        return Vector3.ONE
+    return Vector3.ONE * (4.0 / longest)
 
-    for side in [-1, 1]:
-        for axle in [-1, 1]:
-            var wheel := MeshInstance3D.new()
-            var cylinder := CylinderMesh.new()
-            cylinder.top_radius = 0.34
-            cylinder.bottom_radius = 0.34
-            cylinder.height = 0.22
-            wheel.mesh = cylinder
-            wheel.material_override = tire
-            wheel.position = Vector3(float(side) * 0.94, -0.12, float(axle) * 1.22)
-            wheel.rotation_degrees.z = 90
-            car.add_child(wheel)
-            var hub := MeshInstance3D.new()
-            var hub_mesh := CylinderMesh.new()
-            hub_mesh.top_radius = 0.16
-            hub_mesh.bottom_radius = 0.16
-            hub_mesh.height = 0.235
-            hub.mesh = hub_mesh
-            hub.material_override = rim
-            hub.position = wheel.position
-            hub.rotation_degrees.z = 90
-            car.add_child(hub)
-
-    var lamp := _material(Color(1.0, 0.86, 0.56), 0.3, 0.1)
-    _add_box(car, Vector3(0.32, 0.12, 0.06), Vector3(-0.58, 0.13, -1.94), lamp)
-    _add_box(car, Vector3(0.32, 0.12, 0.06), Vector3(0.58, 0.13, -1.94), lamp)
+func _make_fallback_car() -> Node3D:
+    var root := Node3D.new()
+    var body := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(1.8, 0.65, 3.7)
+    body.mesh = mesh
+    var paint := StandardMaterial3D.new()
+    paint.albedo_color = Color(0.48, 0.025, 0.075)
+    paint.metallic = 0.55
+    paint.roughness = 0.28
+    body.material_override = paint
+    root.add_child(body)
+    return root
 
 func _setup_camera() -> void:
     camera = Camera3D.new()
     camera.current = true
-    camera.fov = 72
+    camera.fov = 72.0
     add_child(camera)
     camera.global_position = Vector3(0, 5.2, 20)
-    camera.look_at(Vector3(0, 0.8, 12), Vector3.UP)
+    camera.look_at(Vector3(0, 1, 12), Vector3.UP)
 
-func _follow_camera(delta: float) -> void:
-    var target := car.global_position + car.global_transform.basis.z * 8.5 + Vector3.UP * 4.2
-    camera.global_position = camera.global_position.lerp(target, min(1.0, delta * 4.0))
-    camera.look_at(car.global_position + Vector3.UP * 0.8, Vector3.UP)
+func _update_camera(delta: float) -> void:
+    if camera_mode == 1:
+        var hood_target := car.global_position + Vector3.UP * 1.25 - car.global_transform.basis.z * 0.2
+        camera.global_position = camera.global_position.lerp(hood_target, minf(1.0, delta * 6.0))
+        camera.look_at(car.global_position - car.global_transform.basis.z * 15.0, Vector3.UP)
+    elif camera_mode == 2:
+        var cabin_target := car.global_position + Vector3.UP * 1.0 + car.global_transform.basis.x * 0.25
+        camera.global_position = camera.global_position.lerp(cabin_target, minf(1.0, delta * 6.0))
+        camera.look_at(car.global_position - car.global_transform.basis.z * 12.0, Vector3.UP)
+    else:
+        var target := car.global_position + car.global_transform.basis.z * 8.5 + Vector3.UP * 4.2
+        camera.global_position = camera.global_position.lerp(target, minf(1.0, delta * 4.0))
+        camera.look_at(car.global_position + Vector3.UP * 0.8, Vector3.UP)
 
 func _setup_ui() -> void:
     var layer := CanvasLayer.new()
+    layer.name = "GameHUD"
     add_child(layer)
-    var panel := PanelContainer.new()
-    panel.position = Vector2(18, 18)
-    layer.add_child(panel)
+
+    var top := HBoxContainer.new()
+    top.anchor_left = 0.0
+    top.anchor_right = 1.0
+    top.offset_left = 18
+    top.offset_top = 14
+    top.offset_right = -18
+    top.offset_bottom = 66
+    top.add_theme_constant_override("separation", 12)
+    layer.add_child(top)
+    var pause_button := _make_button("منو", Vector2(110, 52))
+    pause_button.pressed.connect(_on_pause)
+    top.add_child(pause_button)
+    var camera_button := _make_button("تغییر دوربین", Vector2(150, 52))
+    camera_button.pressed.connect(_on_camera)
+    top.add_child(camera_button)
+
+    var speed_panel := PanelContainer.new()
+    speed_panel.anchor_left = 0.5
+    speed_panel.anchor_right = 0.5
+    speed_panel.anchor_top = 1.0
+    speed_panel.anchor_bottom = 1.0
+    speed_panel.offset_left = -100
+    speed_panel.offset_right = 100
+    speed_panel.offset_top = -94
+    speed_panel.offset_bottom = -12
+    layer.add_child(speed_panel)
+    var speed_column := VBoxContainer.new()
+    speed_column.alignment = BoxContainer.ALIGNMENT_CENTER
+    speed_panel.add_child(speed_column)
     speed_label = Label.new()
-    speed_label.text = "سرعت  0 km/h"
-    speed_label.add_theme_font_size_override("font_size", 22)
-    panel.add_child(speed_label)
+    speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    speed_label.add_theme_font_size_override("font_size", 25)
+    speed_column.add_child(speed_label)
+    gear_label = Label.new()
+    gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    gear_label.add_theme_font_size_override("font_size", 15)
+    speed_column.add_child(gear_label)
 
-    var controls := HBoxContainer.new()
-    controls.anchor_left = 0.0
-    controls.anchor_top = 1.0
-    controls.anchor_right = 1.0
-    controls.anchor_bottom = 1.0
-    controls.offset_left = 16
-    controls.offset_top = -86
-    controls.offset_right = -16
-    controls.offset_bottom = -14
-    controls.alignment = BoxContainer.ALIGNMENT_CENTER
-    controls.add_theme_constant_override("separation", 12)
-    layer.add_child(controls)
+    var left_row := HBoxContainer.new()
+    left_row.anchor_left = 0.0
+    left_row.anchor_top = 1.0
+    left_row.anchor_bottom = 1.0
+    left_row.offset_left = 18
+    left_row.offset_top = -88
+    left_row.offset_bottom = -14
+    left_row.add_theme_constant_override("separation", 10)
+    layer.add_child(left_row)
+    _add_hold_button(left_row, "◀", "left")
+    _add_hold_button(left_row, "▶", "right")
 
-    _add_hold_button(controls, "چپ", "left")
-    _add_hold_button(controls, "راست", "right")
-    _add_hold_button(controls, "گاز", "gas")
-    _add_hold_button(controls, "ترمز", "brake")
-    _add_hold_button(controls, "دریفت", "handbrake")
+    var right_column := VBoxContainer.new()
+    right_column.anchor_left = 1.0
+    right_column.anchor_top = 1.0
+    right_column.anchor_bottom = 1.0
+    right_column.offset_left = -150
+    right_column.offset_top = -154
+    right_column.offset_right = -18
+    right_column.offset_bottom = -14
+    right_column.add_theme_constant_override("separation", 8)
+    layer.add_child(right_column)
+    _add_hold_button(right_column, "گاز", "gas")
+    _add_hold_button(right_column, "ترمز", "brake")
 
-func _add_hold_button(parent: HBoxContainer, caption: String, action: String) -> void:
+    notice_label = Label.new()
+    notice_label.anchor_left = 0.5
+    notice_label.anchor_right = 0.5
+    notice_label.offset_left = -210
+    notice_label.offset_right = 210
+    notice_label.offset_top = 76
+    notice_label.offset_bottom = 112
+    notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    notice_label.add_theme_font_size_override("font_size", 15)
+    layer.add_child(notice_label)
+
+func _make_button(caption: String, min_size: Vector2) -> Button:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(105, 58)
-    button.add_theme_font_size_override("font_size", 18)
+    button.custom_minimum_size = min_size
+    button.add_theme_font_size_override("font_size", 17)
+    return button
+
+func _add_hold_button(parent: Control, caption: String, action: String) -> void:
+    var button := _make_button(caption, Vector2(64, 64))
+    button.add_theme_font_size_override("font_size", 20)
     parent.add_child(button)
+    button.button_down.connect(func(): _set_control(action, true))
+    button.button_up.connect(func(): _set_control(action, false))
+
+func _set_control(action: String, pressed: bool) -> void:
     match action:
-        "left":
-            button.button_down.connect(func(): touch_left = true)
-            button.button_up.connect(func(): touch_left = false)
-        "right":
-            button.button_down.connect(func(): touch_right = true)
-            button.button_up.connect(func(): touch_right = false)
-        "gas":
-            button.button_down.connect(func(): touch_gas = true)
-            button.button_up.connect(func(): touch_gas = false)
-        "brake":
-            button.button_down.connect(func(): touch_brake = true)
-            button.button_up.connect(func(): touch_brake = false)
-        "handbrake":
-            button.button_down.connect(func(): touch_handbrake = true)
-            button.button_up.connect(func(): touch_handbrake = false)
+        "left": left_pressed = pressed
+        "right": right_pressed = pressed
+        "gas": throttle_pressed = pressed
+        "brake": brake_pressed = pressed
+
+func _update_hud() -> void:
+    if speed_label:
+        speed_label.text = "%s km/h" % str(int(round(speed_kmh))).pad_zeros(3)
+    if gear_label:
+        gear = clampi(int(speed_kmh / 48.0) + 1, 1, 5)
+        gear_label.text = "دنده %d" % gear
+
+func _show_notice(message: String) -> void:
+    if notice_label:
+        notice_label.text = message
+    else:
+        print(message)
+
+func _on_camera() -> void:
+    camera_mode = (camera_mode + 1) % 3
+    _show_notice(["نمای پشت", "نمای کاپوت", "نمای داخل"][camera_mode])
+
+func _on_pause() -> void:
+    throttle_pressed = false
+    brake_pressed = false
+    left_pressed = false
+    right_pressed = false
+    get_tree().paused = true
+    var dialog := AcceptDialog.new()
+    dialog.title = "AMIR DRIVE 3D"
+    dialog.dialog_text = "بازی متوقف شد"
+    dialog.add_cancel_button("ادامه")
+    add_child(dialog)
+    dialog.confirmed.connect(func(): get_tree().paused = false)
+    dialog.canceled.connect(func(): get_tree().paused = false)
+    dialog.popup_centered()
+
+func _on_viewport_resized() -> void:
+    if camera:
+        camera.current = true
