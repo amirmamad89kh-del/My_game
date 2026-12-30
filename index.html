@@ -320,7 +320,7 @@ function enhanceVehicleMaterials(rootNode){
    if(!source||!source.isMeshStandardMaterial)return source;if(source.isMeshPhysicalMaterial){source.clearcoat=Math.max(source.clearcoat||0,.82);source.clearcoatRoughness=Math.min(source.clearcoatRoughness??.16,.16);source.roughnessMap=source.roughnessMap||vehicleRoughnessMap;return source;}
    const label=((obj.name||'')+' '+(source.name||'')).toLowerCase();
    const isRubber=/tire|tyre|rubber|wheel|seat|interior|glass|window|lens|lamp/.test(label)||source.roughness>.82;
-   source.clearcoatNormalScale=source.clearcoatNormalScale||new THREE.Vector2(1,1);source.iridescenceThicknessRange=source.iridescenceThicknessRange||[100,400];const physical=new THREE.MeshPhysicalMaterial().copy(source);
+   source.color=source.color||new THREE.Color(0xffffff);source.emissive=source.emissive||new THREE.Color(0x000000);source.normalScale=source.normalScale||new THREE.Vector2(1,1);source.clearcoatNormalScale=source.clearcoatNormalScale||new THREE.Vector2(1,1);source.iridescenceThicknessRange=source.iridescenceThicknessRange||[100,400];const physical=new THREE.MeshPhysicalMaterial().copy(source);
    physical.roughnessMap=physical.roughnessMap||vehicleRoughnessMap;
    if(!isRubber){physical.bumpMap=physical.bumpMap||vehicleBumpMap;physical.bumpScale=.009;physical.clearcoat=.82;physical.clearcoatRoughness=.16;}
    physical.needsUpdate=true;return physical;
