@@ -220,14 +220,22 @@ setLoadingStatus('در حال دریافت موتور سه‌بعدی از سر�
 try{
  THREE=await importWithTimeout('https://unpkg.com/three@0.160.0/build/three.module.js',12000,'Primary Three.js');
 }catch(primaryError){
- console.warn('Primary Three.js CDN unavailable; trying fallback',primaryError);
- setLoadingStatus('سرور اصلی پاسخ نداد؛ در حال اتصال به سرور جایگزین…');
+ console.warn('Primary Three.js CDN unavailable; trying jsDelivr',primaryError);
+ setLoadingStatus('سرور اول پاسخ نداد؛ در حال اتصال به سرور دوم برای دریافت موتور سه‌بعدی…');
  try{
-  THREE=await importWithTimeout('https://esm.sh/three@0.160.0',15000,'Fallback Three.js');
- }catch(fallbackError){
-  const card=document.querySelector('.startcard');
-  if(card)card.innerHTML='<h1>خطا در دریافت موتور بازی</h1><p>هر دو سرور کتابخانه پاسخ ندادند. اتصال اینترنت را بررسی و دوباره تلاش کن.</p><button onclick="location.reload()">تلاش دوباره</button>';
-  throw fallbackError;
+  THREE=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',12000,'jsDelivr Three.js');
+ }catch(secondError){
+  console.warn('jsDelivr Three.js CDN unavailable; trying esm.sh',secondError);
+  setLoadingStatus('دو سرور پاسخ ندادند؛ در حال تلاش با سرور سوم…');
+  try{
+   THREE=await importWithTimeout('https://esm.sh/three@0.160.0',15000,'Fallback Three.js');
+  }catch(fallbackError){
+   const box=document.querySelector('#loading-diagnostic');
+   const message='موتور سه‌بعدی از هیچ‌کدام از سه سرور دریافت نشد. سرور اصلی: '+(primaryError.message||primaryError)+' | سرور دوم: '+(secondError.message||secondError)+' | سرور سوم: '+(fallbackError.message||fallbackError);
+   if(box){box.textContent=message;box.classList.add('visible');}
+   setLoadingStatus('دریافت موتور سه‌بعدی ناموفق بود؛ اتصال اینترنت یا محدودیت دسترسی به CDN را بررسی کن.');
+   throw fallbackError;
+  }
  }
 }
 setLoadingProgress(8);
@@ -250,14 +258,22 @@ setLoadingStatus('موتور دریافت شد؛ در حال دریافت بار
 try{
  ({GLTFLoader}=await importWithTimeout('https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',12000,'Primary GLTFLoader'));
 }catch(loaderError){
- console.warn('Primary GLTFLoader CDN unavailable; trying fallback',loaderError);
- setLoadingStatus('در حال دریافت بارگذار مدل‌ها از سرور جایگزین…');
+ console.warn('Primary GLTFLoader CDN unavailable; trying jsDelivr',loaderError);
+ setLoadingStatus('در حال دریافت بارگذار مدل‌ها از سرور دوم…');
  try{
-  ({GLTFLoader}=await importWithTimeout('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',15000,'Fallback GLTFLoader'));
- }catch(loaderFallbackError){
-  const card=document.querySelector('.startcard');
-  if(card)card.innerHTML='<h1>خطا در بارگذاری</h1><p>بارگذار مدل سه‌بعدی دریافت نشد. اتصال اینترنت را بررسی کن.</p><button onclick="location.reload()">تلاش دوباره</button>';
-  throw loaderFallbackError;
+  ({GLTFLoader}=await importWithTimeout('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',12000,'jsDelivr GLTFLoader'));
+ }catch(loaderSecondError){
+  console.warn('jsDelivr GLTFLoader unavailable; trying esm.sh',loaderSecondError);
+  setLoadingStatus('در حال تلاش با سرور سوم برای دریافت بارگذار مدل‌ها…');
+  try{
+   ({GLTFLoader}=await importWithTimeout('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',15000,'Fallback GLTFLoader'));
+  }catch(loaderFallbackError){
+   const box=document.querySelector('#loading-diagnostic');
+   const message='بارگذار مدل سه‌بعدی از سه سرور دریافت نشد: '+(loaderError.message||loaderError)+' | '+(loaderSecondError.message||loaderSecondError)+' | '+(loaderFallbackError.message||loaderFallbackError);
+   if(box){box.textContent=message;box.classList.add('visible');}
+   setLoadingStatus('دریافت بارگذار مدل‌ها ناموفق بود؛ محدودیت دسترسی به سرورهای فایل محتمل است.');
+   throw loaderFallbackError;
+  }
  }
 }
 setLoadingProgress(15);
